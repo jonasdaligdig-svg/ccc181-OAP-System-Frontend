@@ -17,6 +17,9 @@ import type {
   SubmitPublicApplicationPayload,
   SubmitPublicApplicationResult,
   SubmitPassSlipPayload,
+  CreatePassSlipPayload,
+  PassSlip,
+  PassSlipStatus,
   RecordAttendancePayload,
   AttendanceRecord,
   AddDormerData,
@@ -42,7 +45,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v8';
+const STORAGE_KEY = 'msun_oap_state_v9';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 function loadInitialState(): OapState {
@@ -852,34 +855,126 @@ export function OapProvider({ children }: { children: ReactNode }) {
     if (new Date(payload.expected_return_datetime) < new Date(payload.departure_datetime)) {
       return { ok: false, error: 'Expected return date/time cannot be earlier than departure.' };
     }
-    const nextId = Math.max(140, ...state.passSlips.map((p) => p.pass_slip_id)) + 1;
+    const nextId = Math.max(145, ...state.passSlips.map((p) => p.pass_slip_id)) + 1;
+    const slipCode = `PS-2026-${String(nextId).padStart(4, '0')}`;
+    const dormer = state.dormers.find((d) => d.dormer_id === dormerId);
+    const newSlip: PassSlip = {
+      pass_slip_id: nextId,
+      slip_code: slipCode,
+      dormer_id: dormerId,
+      reviewed_by: null,
+      departure_datetime: payload.departure_datetime,
+      expected_return_datetime: payload.expected_return_datetime,
+      actual_return_datetime: null,
+      destination: payload.destination.trim(),
+      purpose: payload.purpose.trim(),
+      contact_during_leave: payload.contact_during_leave?.trim() || dormer?.contact_number || '',
+      status: 'pending',
+      request_status: 'pending',
+      review_notes: '',
+      remarks: '',
+    };
     setState((prev) => ({
       ...prev,
-      passSlips: [
-        {
-          pass_slip_id: nextId,
-          dormer_id: dormerId,
-          reviewed_by: null,
-          departure_datetime: payload.departure_datetime,
-          expected_return_datetime: payload.expected_return_datetime,
-          actual_return_datetime: null,
-          destination: payload.destination.trim(),
-          purpose: payload.purpose.trim(),
-          remarks: '',
-          request_status: 'pending' as const,
-        },
-        ...prev.passSlips,
-      ],
+      passSlips: [newSlip, ...prev.passSlips],
     }));
     return { ok: true };
   };
 
-  // --- FR-14 & FR-21: Review Pass Slip & Record Actual Return + Notify Dormer ---
-  const reviewPassSlip = (passSlipId: number, status: string, remarks = '', actualReturn: string | null = null) => {
+  // --- Admin/Dormer Create Pass Slip ---
+  const createPassSlip = (payload: CreatePassSlipPayload): ActionResult<PassSlip> => {
+    const destination = payload.destination.trim();
+    const purpose = payload.purpose.trim();
+    if (!payload.dormer_id) {
+      return { ok: false, error: 'Please select a resident.' };
+    }
+    if (!destination) {
+      return { ok: false, error: 'Destination is required.' };
+    }
+    if (!purpose) {
+      return { ok: false, error: 'Purpose is required.' };
+    }
+    if (!payload.departure_datetime || !payload.expected_return_datetime) {
+      return { ok: false, error: 'Departure and expected return date/time are required.' };
+    }
+    if (new Date(payload.expected_return_datetime) < new Date(payload.departure_datetime)) {
+      return { ok: false, error: 'Expected return date/time cannot be earlier than departure.' };
+    }
+
+    const dormer = state.dormers.find((d) => d.dormer_id === payload.dormer_id);
+    if (!dormer) {
+      return { ok: false, error: 'Selected resident not found.' };
+    }
+
+    const defaultStatus: PassSlipStatus =
+      payload.status ?? (state.currentUser?.role === 'dormer' ? 'pending' : 'approved');
+    const reviewerId =
+      defaultStatus === 'approved'
+        ? state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1
+        : null;
+
+    const nextId = Math.max(145, ...state.passSlips.map((p) => p.pass_slip_id)) + 1;
+    const slipCode = `PS-2026-${String(nextId).padStart(4, '0')}`;
+    const defaultNotes =
+      payload.review_notes?.trim() ||
+      (defaultStatus === 'approved' ? 'Issued by Dormitory Personnel.' : '');
+
+    const newSlip: PassSlip = {
+      pass_slip_id: nextId,
+      slip_code: slipCode,
+      dormer_id: payload.dormer_id,
+      reviewed_by: reviewerId,
+      departure_datetime: payload.departure_datetime,
+      expected_return_datetime: payload.expected_return_datetime,
+      actual_return_datetime: null,
+      destination,
+      purpose,
+      contact_during_leave: payload.contact_during_leave?.trim() || dormer.contact_number || '',
+      status: defaultStatus,
+      request_status: defaultStatus,
+      review_notes: defaultNotes,
+      remarks: defaultNotes,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      passSlips: [newSlip, ...prev.passSlips],
+    }));
+
+    return { ok: true, data: newSlip };
+  };
+
+  // --- FR-14 & FR-21: Review Pass Slip & Notify Dormer ---
+  const reviewPassSlip = (
+    passSlipId: number,
+    decision: 'approved' | 'rejected' | string,
+    notes = '',
+    actualReturn: string | null = null
+  ): ActionResult<PassSlip> => {
+    const slip = state.passSlips.find((p) => p.pass_slip_id === passSlipId);
+    if (!slip) {
+      return { ok: false, error: 'Pass slip not found.' };
+    }
+    const nextStatus = decision as PassSlipStatus;
+    const cleanNotes = notes.trim();
+    if (nextStatus === 'rejected' && !cleanNotes) {
+      return { ok: false, error: 'Please provide a reason for rejecting this pass slip.' };
+    }
+
     const reviewerId =
       state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1;
-    const slip = state.passSlips.find((p) => p.pass_slip_id === passSlipId);
-    const dormer = state.dormers.find((d) => d.dormer_id === slip?.dormer_id);
+    const dormer = state.dormers.find((d) => d.dormer_id === slip.dormer_id);
+    const slipLabel = slip.slip_code || `PS-2026-${String(passSlipId).padStart(4, '0')}`;
+
+    const updatedSlip: PassSlip = {
+      ...slip,
+      status: nextStatus,
+      request_status: nextStatus,
+      reviewed_by: reviewerId,
+      review_notes: cleanNotes || slip.review_notes || '',
+      remarks: cleanNotes || slip.remarks,
+      actual_return_datetime: actualReturn ?? slip.actual_return_datetime ?? null,
+    };
 
     setState((prev) => {
       const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
@@ -889,7 +984,9 @@ export function OapProvider({ children }: { children: ReactNode }) {
               notification_id: nextNotifId,
               user_id: dormer.user_id,
               notification_type: 'pass_slip_update',
-              message: `Pass Slip PS-${passSlipId} status updated to ${status.toUpperCase()}.`,
+              message: `Pass Slip ${slipLabel} was ${nextStatus.toUpperCase()}${
+                cleanNotes ? `: ${cleanNotes}` : '.'
+              }`,
               date_created: new Date().toISOString().slice(0, 19),
               read_status: false,
             },
@@ -900,19 +997,125 @@ export function OapProvider({ children }: { children: ReactNode }) {
       return {
         ...prev,
         notifications,
-        passSlips: prev.passSlips.map((p) =>
-          p.pass_slip_id === passSlipId
-            ? {
-                ...p,
-                request_status: status as PassSlipStatus,
-                reviewed_by: reviewerId,
-                remarks: remarks || p.remarks,
-                actual_return_datetime: actualReturn ?? p.actual_return_datetime,
-              }
-            : p
-        ),
+        passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
       };
     });
+
+    return { ok: true, data: updatedSlip };
+  };
+
+  // --- Transition Approved Pass Slip to Out ---
+  const markPassSlipOut = (passSlipId: number): ActionResult<PassSlip> => {
+    const slip = state.passSlips.find((p) => p.pass_slip_id === passSlipId);
+    if (!slip) {
+      return { ok: false, error: 'Pass slip not found.' };
+    }
+    const reviewerId =
+      state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id ||
+      slip.reviewed_by ||
+      1;
+    const updatedSlip: PassSlip = {
+      ...slip,
+      status: 'out',
+      request_status: 'out',
+      reviewed_by: reviewerId,
+    };
+    setState((prev) => ({
+      ...prev,
+      passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
+    }));
+    return { ok: true, data: updatedSlip };
+  };
+
+  // --- Record Resident Return on Out or Overdue Slip ---
+  const recordPassSlipReturn = (
+    passSlipId: number,
+    returnDatetime: string,
+    remarks = ''
+  ): ActionResult<PassSlip> => {
+    const slip = state.passSlips.find((p) => p.pass_slip_id === passSlipId);
+    if (!slip) {
+      return { ok: false, error: 'Pass slip not found.' };
+    }
+    if (!returnDatetime) {
+      return { ok: false, error: 'Return date and time is required.' };
+    }
+    const cleanRemarks = remarks.trim();
+    const reviewerId =
+      state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id ||
+      slip.reviewed_by ||
+      1;
+    const dormer = state.dormers.find((d) => d.dormer_id === slip.dormer_id);
+    const slipLabel = slip.slip_code || `PS-2026-${String(passSlipId).padStart(4, '0')}`;
+
+    const updatedSlip: PassSlip = {
+      ...slip,
+      status: 'returned',
+      request_status: 'returned',
+      reviewed_by: reviewerId,
+      actual_return_datetime: returnDatetime,
+      review_notes: cleanRemarks || slip.review_notes || 'Resident checked in at the front desk.',
+      remarks: cleanRemarks || slip.remarks || 'Resident checked in at the front desk.',
+    };
+
+    setState((prev) => {
+      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
+      const notifications = dormer?.user_id
+        ? [
+            {
+              notification_id: nextNotifId,
+              user_id: dormer.user_id,
+              notification_type: 'pass_slip_update',
+              message: `Pass Slip ${slipLabel} marked as RETURNED.`,
+              date_created: new Date().toISOString().slice(0, 19),
+              read_status: false,
+            },
+            ...prev.notifications,
+          ]
+        : prev.notifications;
+
+      return {
+        ...prev,
+        notifications,
+        passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
+      };
+    });
+
+    return { ok: true, data: updatedSlip };
+  };
+
+  // --- Record Follow-Up on Overdue Pass Slip ---
+  const recordPassSlipFollowUp = (
+    passSlipId: number,
+    method: string,
+    note: string
+  ): ActionResult<PassSlip> => {
+    const slip = state.passSlips.find((p) => p.pass_slip_id === passSlipId);
+    if (!slip) {
+      return { ok: false, error: 'Pass slip not found.' };
+    }
+    const cleanMethod = method.trim();
+    const cleanNote = note.trim();
+    if (!cleanMethod) {
+      return { ok: false, error: 'Please select a follow-up method.' };
+    }
+    if (!cleanNote) {
+      return { ok: false, error: 'Case note is required.' };
+    }
+
+    const updatedSlip: PassSlip = {
+      ...slip,
+      followup_method: cleanMethod,
+      followup_notes: cleanNote,
+      followup_date: new Date().toISOString().slice(0, 16),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
+    }));
+
+    return { ok: true, data: updatedSlip };
   };
 
   // --- FR-15: Submit Renewal Request (prevents duplicate per period) ---
@@ -1119,7 +1322,11 @@ export function OapProvider({ children }: { children: ReactNode }) {
     assignStudentToBed,
     recordAttendance,
     submitPassSlip,
+    createPassSlip,
     reviewPassSlip,
+    markPassSlipOut,
+    recordPassSlipReturn,
+    recordPassSlipFollowUp,
     submitRenewal,
     reviewRenewal,
     markNotificationRead,
@@ -1129,6 +1336,5 @@ export function OapProvider({ children }: { children: ReactNode }) {
   return <OapContext.Provider value={value}>{children}</OapContext.Provider>;
 }
 
-// Local type aliases used only in this file
-type PassSlipStatus = 'pending' | 'approved' | 'rejected' | 'overdue' | 'returned';
+// Local type alias used only in this file
 type RenewalRequest = { renewal_status: 'pending' | 'approved' | 'rejected' };
