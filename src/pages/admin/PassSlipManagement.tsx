@@ -796,7 +796,7 @@ export default function PassSlipManagement() {
             </button>
 
             {dateDropdownOpen && (
-              <div className="absolute right-0 top-11 z-30 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
+              <div className="absolute right-0 top-11 z-30 w-56 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
                 <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
                   Departure Date
                 </div>
@@ -816,7 +816,7 @@ export default function PassSlipManagement() {
                   <span>All dates</span>
                   {selectedDate === 'All' && <Check className="h-3.5 w-3.5 text-[#152852]" />}
                 </button>
-                {availableDepartureDates.map((d) => (
+                {availableDepartureDates.slice(0, 5).map((d) => (
                   <button
                     key={d}
                     type="button"
@@ -835,6 +835,25 @@ export default function PassSlipManagement() {
                     {selectedDate === d && <Check className="h-3.5 w-3.5 text-[#152852]" />}
                   </button>
                 ))}
+                <div className="mt-1.5 border-t border-slate-100 px-3 pb-1.5 pt-2">
+                  <label
+                    htmlFor="pass-slip-pick-any-date"
+                    className="mb-1.5 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase"
+                  >
+                    PICK ANY DATE
+                  </label>
+                  <input
+                    id="pass-slip-pick-any-date"
+                    type="date"
+                    value={selectedDate === 'All' ? '' : selectedDate}
+                    onChange={(e) => {
+                      setSelectedDate(e.target.value || 'All');
+                      setDateDropdownOpen(false);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-[#F4F7FC] px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
             )}
           </div>

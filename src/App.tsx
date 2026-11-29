@@ -17,6 +17,7 @@ import OccupancyMonitoring from './pages/admin/OccupancyMonitoring';
 import AttendanceMonitoring from './pages/admin/AttendanceMonitoring';
 import PassSlipManagement from './pages/admin/PassSlipManagement';
 import ResidentMonitoring from './pages/admin/ResidentMonitoring';
+import AnalyticsReports from './pages/admin/AnalyticsReports';
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -54,7 +55,7 @@ export default function App() {
             <Route path="monitoring" element={<ResidentMonitoring />} />
             <Route path="resident-monitoring" element={<Navigate to="/admin/monitoring" replace />} />
             <Route path="renewals" element={<ComingSoon title="Renewal Management" />} />
-            <Route path="analytics" element={<ComingSoon title="Analytics and Reports" />} />
+            <Route path="analytics" element={<AnalyticsReports />} />
             <Route path="users" element={<ComingSoon title="User Management" />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
