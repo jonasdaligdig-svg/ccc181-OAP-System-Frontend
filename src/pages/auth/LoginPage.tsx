@@ -153,7 +153,7 @@ export default function LoginPage() {
     setActError('');
 
     if (!actIdentifier.trim()) {
-      setActError('Student email is required.');
+      setActError(portal === 'dormer' ? 'Student email is required.' : 'Staff email is required.');
       return;
     }
     if (!actTempPassword) {
@@ -169,14 +169,18 @@ export default function LoginPage() {
       return;
     }
 
-    const res = activateDormerAccount(actIdentifier, actTempPassword, actNewPassword);
+    const res = activateDormerAccount(actIdentifier, actTempPassword, actNewPassword, portal);
     if (!res.success) {
       setActError(res.error || 'Unable to activate account.');
       return;
     }
 
     setActiveModal(null);
-    navigate('/dormer/dashboard');
+    if (res.user && res.user.role !== 'dormer') {
+      navigate('/admin/dashboard');
+    } else {
+      navigate('/dormer/dashboard');
+    }
   };
 
   const openForgotModal = () => {
@@ -467,16 +471,28 @@ export default function LoginPage() {
                       </button>
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-600">
-                      Need a staff account?{' '}
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal('contact_admin')}
-                        className="font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline cursor-pointer"
-                      >
-                        Contact your administrator
-                      </button>
-                    </p>
+                    <div className="space-y-1.5 text-xs text-slate-600">
+                      <p>
+                        Invited staff member?{' '}
+                        <button
+                          type="button"
+                          onClick={openActivateModal}
+                          className="font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline cursor-pointer"
+                        >
+                          Activate your account
+                        </button>
+                      </p>
+                      <p>
+                        Need a staff account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => setActiveModal('contact_admin')}
+                          className="font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline cursor-pointer"
+                        >
+                          Contact your administrator
+                        </button>
+                      </p>
+                    </div>
                   )}
 
                   <p className="mt-2.5 text-[11px] text-slate-400">
@@ -617,7 +633,9 @@ export default function LoginPage() {
               <div>
                 <h3 className="text-lg font-bold text-[#152852]">Activate your account</h3>
                 <p className="text-xs text-slate-500">
-                  Set your personal password for first-time dormer access.
+                  {portal === 'dormer'
+                    ? 'Set your personal password for first-time dormer access.'
+                    : 'Set your personal password for first-time staff access.'}
                 </p>
               </div>
             </div>
@@ -635,7 +653,7 @@ export default function LoginPage() {
                   htmlFor="activate-identifier"
                   className="block text-xs font-semibold text-[#152852]"
                 >
-                  Student email *
+                  {portal === 'dormer' ? 'Student email *' : 'Staff email *'}
                 </label>
                 <input
                   id="activate-identifier"
@@ -645,7 +663,9 @@ export default function LoginPage() {
                     setActIdentifier(e.target.value);
                     if (actError) setActError('');
                   }}
-                  placeholder="Enter your student email"
+                  placeholder={
+                    portal === 'dormer' ? 'Enter your student email' : 'Enter your staff email'
+                  }
                   className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
                 />
               </div>

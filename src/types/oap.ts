@@ -1,19 +1,49 @@
 // ─── OAP Dormitory Management System – Entity Interfaces ───
 // Aligned with mockData.js snake_case schema (OAP SRS Ch.5 & Ch.8)
 
+export type UserRole = "administrator" | "personnel" | "dormer";
 export type UserAccountStatus = "active" | "pending_activation" | "inactive";
 
 export interface User {
   user_id: number;
+  full_name?: string;
   username: string;
   password_hash: string;
-  role: "management" | "dormer";
+  role: UserRole;
+  assigned_dormitory?: string;
   account_status: UserAccountStatus;
   status?: UserAccountStatus;
+  last_sign_in?: string;
   student_number?: string;
 }
 
 export type UserAccount = User;
+
+export interface CreateUserAccountPayload {
+  full_name: string;
+  email: string;
+  role: UserRole;
+  assigned_dormitory: string;
+}
+
+export interface CreateUserAccountResult {
+  success: boolean;
+  tempPassword?: string;
+  error?: string;
+  user?: UserAccount;
+}
+
+export interface UpdateUserAccountPayload {
+  full_name?: string;
+  role?: UserRole;
+  assigned_dormitory?: string;
+}
+
+export interface ResetUserPasswordResult {
+  success: boolean;
+  tempPassword?: string;
+  error?: string;
+}
 
 export interface Personnel {
   personnel_id: number;
@@ -185,6 +215,20 @@ export interface RenewalRequirementDetails {
   pendingClearance?: boolean;
 }
 
+export interface RenewalPeriodConfig {
+  academic_term: string;
+  opens_date: string;
+  deadline_date: string;
+  status: 'open' | 'closed';
+}
+
+export interface UpdateRenewalPeriodPayload {
+  academic_term?: string;
+  opens_date: string;
+  deadline_date: string;
+  status: 'open' | 'closed';
+}
+
 export interface RenewalRequest {
   renewal_id: number;
   dormer_id: number;
@@ -265,6 +309,7 @@ export interface OapState {
   attendanceRecords: AttendanceRecord[];
   passSlips: PassSlip[];
   renewalRequests: RenewalRequest[];
+  renewalPeriod: RenewalPeriodConfig;
   monitoringRecords: MonitoringRecord[];
   notifications: Notification[];
   currentUser: User | null;
@@ -418,7 +463,8 @@ export interface OapContextValue extends OapState {
   activateDormerAccount: (
     identifier: string,
     tempPassword: string,
-    newPassword: string
+    newPassword: string,
+    portal?: 'dormer' | 'personnel'
   ) => ActivateDormerResult;
   logout: () => void;
   addDormer: (dormerData: AddDormerData) => ActionResult<Dormer>;
@@ -481,6 +527,19 @@ export interface OapContextValue extends OapState {
     term: string,
     targetGroup: 'incomplete' | 'not_applied' | 'all_pending'
   ) => number;
+  updateRenewalPeriod: (
+    payload: UpdateRenewalPeriodPayload
+  ) => ActionResult<RenewalPeriodConfig>;
+  createUserAccount: (payload: CreateUserAccountPayload) => CreateUserAccountResult;
+  updateUserAccount: (
+    userId: number,
+    payload: UpdateUserAccountPayload
+  ) => ActionResult<UserAccount>;
+  toggleUserStatus: (
+    userId: number,
+    newStatus: 'active' | 'inactive'
+  ) => ActionResult<UserAccount>;
+  resetUserPassword: (userId: number) => ResetUserPasswordResult;
   markNotificationRead: (notificationId: number) => void;
   resetDemoData: () => void;
 }
