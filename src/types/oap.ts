@@ -147,17 +147,32 @@ export interface AttendanceRecord {
   attendance_status: "present" | "absent" | "excused";
 }
 
+export type PassSlipStatus =
+  | "pending"
+  | "approved"
+  | "out"
+  | "overdue"
+  | "returned"
+  | "rejected";
+
 export interface PassSlip {
   pass_slip_id: number;
+  slip_code: string;
   dormer_id: number;
-  reviewed_by: number | null;
+  reviewed_by?: number | null;
   departure_datetime: string;
   expected_return_datetime: string;
-  actual_return_datetime: string | null;
+  actual_return_datetime?: string | null;
   destination: string;
   purpose: string;
+  contact_during_leave?: string;
+  status: PassSlipStatus;
+  request_status: PassSlipStatus;
+  review_notes?: string;
   remarks: string;
-  request_status: "pending" | "approved" | "rejected" | "overdue" | "returned";
+  followup_method?: string;
+  followup_notes?: string;
+  followup_date?: string;
 }
 
 export interface RenewalRequest {
@@ -314,6 +329,18 @@ export interface SubmitPassSlipPayload {
   expected_return_datetime: string;
   destination: string;
   purpose: string;
+  contact_during_leave?: string;
+}
+
+export interface CreatePassSlipPayload {
+  dormer_id: number;
+  destination: string;
+  purpose: string;
+  departure_datetime: string;
+  expected_return_datetime: string;
+  contact_during_leave?: string;
+  status?: PassSlipStatus;
+  review_notes?: string;
 }
 
 export interface RecordAttendancePayload {
@@ -378,7 +405,24 @@ export interface OapContextValue extends OapState {
   assignStudentToBed: (dormerId: number, bedId: number) => ActionResult;
   recordAttendance: (payload: RecordAttendancePayload) => ActionResult;
   submitPassSlip: (dormerId: number, payload: SubmitPassSlipPayload) => ActionResult;
-  reviewPassSlip: (passSlipId: number, status: string, remarks?: string, actualReturn?: string | null) => void;
+  createPassSlip: (payload: CreatePassSlipPayload) => ActionResult<PassSlip>;
+  reviewPassSlip: (
+    passSlipId: number,
+    decision: 'approved' | 'rejected' | string,
+    notes?: string,
+    actualReturn?: string | null
+  ) => ActionResult<PassSlip>;
+  markPassSlipOut: (passSlipId: number) => ActionResult<PassSlip>;
+  recordPassSlipReturn: (
+    passSlipId: number,
+    returnDatetime: string,
+    remarks?: string
+  ) => ActionResult<PassSlip>;
+  recordPassSlipFollowUp: (
+    passSlipId: number,
+    method: string,
+    note: string
+  ) => ActionResult<PassSlip>;
   submitRenewal: (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>) => ActionResult;
   reviewRenewal: (renewalId: number, status: string, assessmentNotes: string) => void;
   markNotificationRead: (notificationId: number) => void;

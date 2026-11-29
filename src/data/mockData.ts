@@ -807,66 +807,148 @@ export const INITIAL_ATTENDANCE_RECORDS: AttendanceRecord[] = [
   { attendance_id: 13, dormer_id: 6, attendance_date: '2026-11-21', time_recorded: '20:28:19', recording_method: 'fingerprint', attendance_status: 'present' },
 ];
 
+function offsetDateString(daysOffset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const PASS_TODAY = offsetDateString(0);
+const PASS_TOMORROW = offsetDateString(1);
+const PASS_YESTERDAY = offsetDateString(-1);
+const PASS_TWO_DAYS_AGO = offsetDateString(-2);
+
 export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
-    pass_slip_id: 142,
-    dormer_id: 1,
+    pass_slip_id: 145,
+    slip_code: 'PS-2026-0145',
+    dormer_id: 6, // Jana B. Dalag — Dorm B / B-114 (1st floor)
     reviewed_by: null,
-    departure_datetime: '2026-11-23T08:00',
-    expected_return_datetime: '2026-11-23T18:00',
+    departure_datetime: `${PASS_TOMORROW}T07:30`,
+    expected_return_datetime: `${PASS_TOMORROW}T19:00`,
+    actual_return_datetime: null,
+    destination: 'Cagayan de Oro City',
+    purpose: 'Departmental seminar and thesis printing',
+    contact_during_leave: '0922-555-0106',
+    status: 'pending',
+    request_status: 'pending',
+    review_notes: '',
+    remarks: '',
+  },
+  {
+    pass_slip_id: 144,
+    slip_code: 'PS-2026-0144',
+    dormer_id: 14, // Sarah L. Lim — Dorm A / A-106 (1st floor)
+    reviewed_by: 2,
+    departure_datetime: `${PASS_TODAY}T10:00`,
+    expected_return_datetime: `${PASS_TODAY}T19:30`,
+    actual_return_datetime: null,
+    destination: 'Iligan City',
+    purpose: 'OJT endorsement document submission',
+    contact_during_leave: '0930-555-0186',
+    status: 'out',
+    request_status: 'out',
+    review_notes: 'Signed out at front gate with House Parent approval.',
+    remarks: 'Signed out at front gate with House Parent approval.',
+  },
+  {
+    pass_slip_id: 143,
+    slip_code: 'PS-2026-0143',
+    dormer_id: 15, // Hannah G. Tan — Dorm A / A-106 (1st floor)
+    reviewed_by: 2,
+    departure_datetime: `${PASS_YESTERDAY}T13:00`,
+    expected_return_datetime: `${PASS_YESTERDAY}T18:00`,
+    actual_return_datetime: null,
+    destination: 'Initao Town Center',
+    purpose: 'Dental clinic follow-up appointment',
+    contact_during_leave: '0931-555-0184',
+    status: 'overdue',
+    request_status: 'overdue',
+    review_notes: 'Approved for afternoon dental visit; resident has not checked back in.',
+    remarks: 'Resident not yet checked in — follow-up required.',
+  },
+  {
+    pass_slip_id: 142,
+    slip_code: 'PS-2026-0142',
+    dormer_id: 1, // Juana M. Dela Cruz — Dorm A / A-104 (1st floor)
+    reviewed_by: null,
+    departure_datetime: `${PASS_TODAY}T08:00`,
+    expected_return_datetime: `${PASS_TODAY}T18:00`,
     actual_return_datetime: null,
     destination: 'Iligan City',
     purpose: 'Family visit and school supplies',
-    remarks: '',
+    contact_during_leave: '0917-555-0101',
+    status: 'pending',
     request_status: 'pending',
+    review_notes: '',
+    remarks: '',
   },
   {
     pass_slip_id: 141,
-    dormer_id: 2,
+    slip_code: 'PS-2026-0141',
+    dormer_id: 2, // Maria A. Santos — Dorm B / B-105 (1st floor)
     reviewed_by: 1,
-    departure_datetime: '2026-11-22T09:00',
-    expected_return_datetime: '2026-11-22T17:00',
+    departure_datetime: `${PASS_TODAY}T09:00`,
+    expected_return_datetime: `${PASS_TODAY}T17:00`,
     actual_return_datetime: null,
     destination: 'Naawan Town Center',
-    purpose: 'Personal errand',
-    remarks: 'Approved by House Parent.',
+    purpose: 'Personal errand and bank transaction',
+    contact_during_leave: '0918-555-0102',
+    status: 'approved',
     request_status: 'approved',
+    review_notes: 'Approved by Dormitory Head. Present slip before gate departure.',
+    remarks: 'Approved by Dormitory Head.',
   },
   {
     pass_slip_id: 140,
-    dormer_id: 3,
+    slip_code: 'PS-2026-0140',
+    dormer_id: 3, // Patricia S. Reyes — Dorm A / A-101 (1st floor)
     reviewed_by: 2,
-    departure_datetime: '2026-11-21T08:00',
-    expected_return_datetime: '2026-11-22T20:00',
+    departure_datetime: `${PASS_TODAY}T08:00`,
+    expected_return_datetime: `${PASS_TODAY}T20:00`,
     actual_return_datetime: null,
     destination: 'Cagayan de Oro City',
-    purpose: 'Medical check-up',
+    purpose: 'Medical check-up at Polymedic Plaza',
+    contact_during_leave: '0919-555-0103',
+    status: 'out',
+    request_status: 'out',
+    review_notes: 'Present approved slip at gate.',
     remarks: 'Present approved slip at gate.',
-    request_status: 'approved',
   },
   {
     pass_slip_id: 139,
-    dormer_id: 4,
+    slip_code: 'PS-2026-0139',
+    dormer_id: 4, // Ana T. Gomez — Dorm A / A-101 (1st floor)
     reviewed_by: 1,
-    departure_datetime: '2026-11-19T08:00',
-    expected_return_datetime: '2026-11-20T19:00',
+    departure_datetime: `${PASS_TWO_DAYS_AGO}T08:00`,
+    expected_return_datetime: `${PASS_YESTERDAY}T19:00`,
     actual_return_datetime: null,
     destination: 'Ozamiz City',
     purpose: 'Family event',
-    remarks: 'Past expected return time — follow-up required.',
+    contact_during_leave: '0920-555-0104',
+    status: 'overdue',
     request_status: 'overdue',
+    review_notes: 'Past expected return time — follow-up required.',
+    remarks: 'Past expected return time — follow-up required.',
   },
   {
     pass_slip_id: 138,
-    dormer_id: 5,
+    slip_code: 'PS-2026-0138',
+    dormer_id: 5, // Kyla S. Tan — Dorm C / C-102 (1st floor)
     reviewed_by: 2,
-    departure_datetime: '2026-11-20T10:00',
-    expected_return_datetime: '2026-11-20T16:00',
-    actual_return_datetime: '2026-11-20T15:40',
+    departure_datetime: `${PASS_TODAY}T09:30`,
+    expected_return_datetime: `${PASS_TODAY}T13:00`,
+    actual_return_datetime: `${PASS_TODAY}T12:40`,
     destination: 'Naawan Public Market',
-    purpose: 'Academic errand',
-    remarks: 'Returned on time.',
+    purpose: 'Academic errand and supplies',
+    contact_during_leave: '0921-555-0105',
+    status: 'returned',
     request_status: 'returned',
+    review_notes: 'Returned on time and checked in at the front desk.',
+    remarks: 'Returned on time.',
   },
 ];
 

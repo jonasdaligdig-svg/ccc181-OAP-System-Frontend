@@ -15,6 +15,7 @@ import ReviewApplication from './pages/admin/ReviewApplication';
 import RoomBedManagement from './pages/admin/RoomBedManagement';
 import OccupancyMonitoring from './pages/admin/OccupancyMonitoring';
 import AttendanceMonitoring from './pages/admin/AttendanceMonitoring';
+import PassSlipManagement from './pages/admin/PassSlipManagement';
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -48,7 +49,7 @@ export default function App() {
             <Route path="rooms" element={<RoomBedManagement />} />
             <Route path="occupancy" element={<OccupancyMonitoring />} />
             <Route path="attendance" element={<AttendanceMonitoring />} />
-            <Route path="pass-slips" element={<ComingSoon title="Pass Slip Management" />} />
+            <Route path="pass-slips" element={<PassSlipManagement />} />
             <Route path="monitoring" element={<ComingSoon title="Resident Monitoring" />} />
             <Route path="renewals" element={<ComingSoon title="Renewal Management" />} />
             <Route path="analytics" element={<ComingSoon title="Analytics and Reports" />} />
