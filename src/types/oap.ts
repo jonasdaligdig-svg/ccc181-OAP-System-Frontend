@@ -187,6 +187,8 @@ export interface RenewalRequest {
   renewal_status: "pending" | "approved" | "rejected";
 }
 
+export type ResidentMovementType = 'returned' | 'departed' | 'checkin' | 'followup';
+
 export interface MonitoringRecord {
   monitoring_id: number;
   dormer_id: number;
@@ -194,6 +196,24 @@ export interface MonitoringRecord {
   record_date: string;
   monitoring_type: string;
   description: string;
+  movement_type?: ResidentMovementType;
+  movement_time?: string;
+  pass_slip_id?: number;
+  next_action?: string;
+}
+
+export interface RecordResidentMovementPayload {
+  dormer_id: number;
+  movement_type: ResidentMovementType;
+  movement_time: string;
+  pass_slip_id?: number;
+  remarks: string;
+}
+
+export interface SaveResidentFollowUpPayload {
+  dormer_id: number;
+  next_action: string;
+  note: string;
 }
 
 export interface Notification {
@@ -423,6 +443,12 @@ export interface OapContextValue extends OapState {
     method: string,
     note: string
   ) => ActionResult<PassSlip>;
+  recordResidentMovement: (
+    payload: RecordResidentMovementPayload
+  ) => ActionResult<MonitoringRecord>;
+  saveResidentFollowUp: (
+    payload: SaveResidentFollowUpPayload
+  ) => ActionResult<MonitoringRecord>;
   submitRenewal: (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>) => ActionResult;
   reviewRenewal: (renewalId: number, status: string, assessmentNotes: string) => void;
   markNotificationRead: (notificationId: number) => void;

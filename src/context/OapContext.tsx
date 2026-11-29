@@ -20,6 +20,9 @@ import type {
   CreatePassSlipPayload,
   PassSlip,
   PassSlipStatus,
+  MonitoringRecord,
+  RecordResidentMovementPayload,
+  SaveResidentFollowUpPayload,
   RecordAttendancePayload,
   AttendanceRecord,
   AddDormerData,
@@ -45,7 +48,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v9';
+const STORAGE_KEY = 'msun_oap_state_v10';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 function loadInitialState(): OapState {
@@ -1118,6 +1121,187 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return { ok: true, data: updatedSlip };
   };
 
+  // --- Resident Monitoring: Record Resident Movement & Sync Active Pass Slip ---
+  const recordResidentMovement = (
+    payload: RecordResidentMovementPayload
+  ): ActionResult<MonitoringRecord> => {
+    if (!payload.dormer_id) {
+      return { ok: false, error: 'Please select a resident.' };
+    }
+    if (!payload.movement_time) {
+      return { ok: false, error: 'Movement date and time are required.' };
+    }
+    const dormer = state.dormers.find((d) => d.dormer_id === payload.dormer_id);
+    if (!dormer) {
+      return { ok: false, error: 'Selected resident not found.' };
+    }
+
+    const recorderId =
+      state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1;
+
+    const movementLabelMap: Record<RecordResidentMovementPayload['movement_type'], string> = {
+      returned: 'Returned to dormitory',
+      departed: 'Departed on pass',
+      checkin: 'Front desk check-in',
+      followup: 'Follow-up note',
+    };
+
+    const monitoringType = movementLabelMap[payload.movement_type];
+    const cleanRemarks = payload.remarks.trim();
+
+    // Find matching pass slip to sync if applicable
+    const targetSlip =
+      (payload.pass_slip_id
+        ? state.passSlips.find((p) => p.pass_slip_id === payload.pass_slip_id)
+        : undefined) ||
+      (payload.movement_type === 'returned'
+        ? state.passSlips.find(
+            (p) =>
+              p.dormer_id === payload.dormer_id &&
+              ((p.status || p.request_status) === 'overdue' ||
+                (p.status || p.request_status) === 'out')
+          )
+        : payload.movement_type === 'departed'
+        ? state.passSlips.find(
+            (p) =>
+              p.dormer_id === payload.dormer_id &&
+              (p.status || p.request_status) === 'approved'
+          )
+        : undefined);
+
+    const nextId = Math.max(0, ...state.monitoringRecords.map((m) => m.monitoring_id)) + 1;
+    const newRecord: MonitoringRecord = {
+      monitoring_id: nextId,
+      dormer_id: payload.dormer_id,
+      recorded_by: recorderId,
+      record_date: payload.movement_time.slice(0, 10),
+      monitoring_type: monitoringType,
+      description: cleanRemarks || `${monitoringType} logged at ${payload.movement_time.replace('T', ' ')}.`,
+      movement_type: payload.movement_type,
+      movement_time: payload.movement_time,
+      pass_slip_id: targetSlip?.pass_slip_id,
+    };
+
+    setState((prev) => {
+      let updatedPassSlips = prev.passSlips;
+      let updatedNotifications = prev.notifications;
+
+      if (targetSlip && payload.movement_type === 'returned') {
+        const currentStatus = targetSlip.status || targetSlip.request_status;
+        if (currentStatus === 'out' || currentStatus === 'overdue') {
+          const slipLabel =
+            targetSlip.slip_code || `PS-2026-${String(targetSlip.pass_slip_id).padStart(4, '0')}`;
+          updatedPassSlips = prev.passSlips.map((p) =>
+            p.pass_slip_id === targetSlip.pass_slip_id
+              ? {
+                  ...p,
+                  status: 'returned',
+                  request_status: 'returned',
+                  actual_return_datetime: payload.movement_time,
+                  review_notes: cleanRemarks || p.review_notes || 'Resident returned to dormitory.',
+                  remarks: cleanRemarks || p.remarks || 'Resident returned to dormitory.',
+                }
+              : p
+          );
+          if (dormer.user_id) {
+            const nextNotifId =
+              Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
+            updatedNotifications = [
+              {
+                notification_id: nextNotifId,
+                user_id: dormer.user_id,
+                notification_type: 'pass_slip_update',
+                message: `Pass Slip ${slipLabel} marked as RETURNED.`,
+                date_created: new Date().toISOString().slice(0, 19),
+                read_status: false,
+              },
+              ...prev.notifications,
+            ];
+          }
+        }
+      } else if (targetSlip && payload.movement_type === 'departed') {
+        const currentStatus = targetSlip.status || targetSlip.request_status;
+        if (currentStatus === 'approved') {
+          updatedPassSlips = prev.passSlips.map((p) =>
+            p.pass_slip_id === targetSlip.pass_slip_id
+              ? {
+                  ...p,
+                  status: 'out',
+                  request_status: 'out',
+                }
+              : p
+          );
+        }
+      }
+
+      return {
+        ...prev,
+        monitoringRecords: [newRecord, ...prev.monitoringRecords],
+        passSlips: updatedPassSlips,
+        notifications: updatedNotifications,
+      };
+    });
+
+    return { ok: true, data: newRecord };
+  };
+
+  // --- Resident Monitoring: Save Priority Follow-Up ---
+  const saveResidentFollowUp = (
+    payload: SaveResidentFollowUpPayload
+  ): ActionResult<MonitoringRecord> => {
+    if (!payload.dormer_id) {
+      return { ok: false, error: 'Please select an overdue resident.' };
+    }
+    const nextAction = payload.next_action.trim();
+    const note = payload.note.trim();
+    if (!nextAction) {
+      return { ok: false, error: 'Please select a next action.' };
+    }
+    if (!note) {
+      return { ok: false, error: 'Follow-up note is required.' };
+    }
+
+    const recorderId =
+      state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1;
+    const nowIso = new Date().toISOString();
+    const nextId = Math.max(0, ...state.monitoringRecords.map((m) => m.monitoring_id)) + 1;
+    const overdueSlip = state.passSlips.find(
+      (p) => p.dormer_id === payload.dormer_id && (p.status || p.request_status) === 'overdue'
+    );
+
+    const newRecord: MonitoringRecord = {
+      monitoring_id: nextId,
+      dormer_id: payload.dormer_id,
+      recorded_by: recorderId,
+      record_date: nowIso.slice(0, 10),
+      monitoring_type: 'Follow-up note',
+      description: `${nextAction} — ${note}`,
+      movement_type: 'followup',
+      movement_time: nowIso.slice(0, 16),
+      pass_slip_id: overdueSlip?.pass_slip_id,
+      next_action: nextAction,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      monitoringRecords: [newRecord, ...prev.monitoringRecords],
+      passSlips: overdueSlip
+        ? prev.passSlips.map((p) =>
+            p.pass_slip_id === overdueSlip.pass_slip_id
+              ? {
+                  ...p,
+                  followup_method: nextAction,
+                  followup_notes: note,
+                  followup_date: nowIso.slice(0, 16),
+                }
+              : p
+          )
+        : prev.passSlips,
+    }));
+
+    return { ok: true, data: newRecord };
+  };
+
   // --- FR-15: Submit Renewal Request (prevents duplicate per period) ---
   const submitRenewal = (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>): ActionResult => {
     const duplicate = state.renewalRequests.some(
@@ -1327,6 +1511,8 @@ export function OapProvider({ children }: { children: ReactNode }) {
     markPassSlipOut,
     recordPassSlipReturn,
     recordPassSlipFollowUp,
+    recordResidentMovement,
+    saveResidentFollowUp,
     submitRenewal,
     reviewRenewal,
     markNotificationRead,
