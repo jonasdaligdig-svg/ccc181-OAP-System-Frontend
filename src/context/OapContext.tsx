@@ -4,6 +4,11 @@ import type {
   AbsenceAlert,
   OccupancyStats,
   User,
+  UserRole,
+  CreateUserAccountPayload,
+  CreateUserAccountResult,
+  UpdateUserAccountPayload,
+  ResetUserPasswordResult,
   Applicant,
   Dormer,
   Room,
@@ -24,6 +29,8 @@ import type {
   RecordResidentMovementPayload,
   SaveResidentFollowUpPayload,
   RenewalRequest,
+  RenewalPeriodConfig,
+  UpdateRenewalPeriodPayload,
   RenewalStatus,
   RenewalRequirementDetails,
   RecordAttendancePayload,
@@ -51,13 +58,40 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v11';
+const STORAGE_KEY = 'msun_oap_state_v13';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
+
+const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
+  academic_term: '2nd Sem · AY 2026–27',
+  opens_date: '2026-11-16',
+  deadline_date: '2026-12-18',
+  status: 'open',
+};
 
 function loadInitialState(): OapState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved) as OapState;
+    if (saved) {
+      const parsed = JSON.parse(saved) as Partial<OapState>;
+      return {
+        users: parsed.users || INITIAL_USERS,
+        personnel: parsed.personnel || INITIAL_PERSONNEL,
+        buildings: parsed.buildings || INITIAL_BUILDINGS,
+        rooms: parsed.rooms || INITIAL_ROOMS,
+        beds: parsed.beds || INITIAL_BEDS,
+        dormers: parsed.dormers || INITIAL_DORMERS,
+        credentials: parsed.credentials || INITIAL_ATTENDANCE_CREDENTIALS,
+        applicants: parsed.applicants || INITIAL_APPLICANTS,
+        roomAssignments: parsed.roomAssignments || INITIAL_ROOM_ASSIGNMENTS,
+        attendanceRecords: parsed.attendanceRecords || INITIAL_ATTENDANCE_RECORDS,
+        passSlips: parsed.passSlips || INITIAL_PASS_SLIPS,
+        renewalRequests: parsed.renewalRequests || INITIAL_RENEWAL_REQUESTS,
+        renewalPeriod: parsed.renewalPeriod || DEFAULT_RENEWAL_PERIOD,
+        monitoringRecords: parsed.monitoringRecords || INITIAL_MONITORING_RECORDS,
+        notifications: parsed.notifications || INITIAL_NOTIFICATIONS,
+        currentUser: parsed.currentUser ?? null,
+      };
+    }
   } catch {
     // Fallback to initial mock data if localStorage is unavailable
   }
@@ -74,6 +108,7 @@ function loadInitialState(): OapState {
     attendanceRecords: INITIAL_ATTENDANCE_RECORDS,
     passSlips: INITIAL_PASS_SLIPS,
     renewalRequests: INITIAL_RENEWAL_REQUESTS,
+    renewalPeriod: DEFAULT_RENEWAL_PERIOD,
     monitoringRecords: INITIAL_MONITORING_RECORDS,
     notifications: INITIAL_NOTIFICATIONS,
     currentUser: null,
@@ -98,17 +133,41 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return state.users.find((u) => u.username.toLowerCase() === cleanEmail);
   };
 
+  const formatSignInTimestamp = (): string => {
+    const now = new Date();
+    const datePart = now.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const timePart = now.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    return `${datePart} · ${timePart}`;
+  };
+
+  const generateTempPassword = (): string => {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    return `MSUN-${num}`;
+  };
+
   const login = (
     email: string,
     password: string,
     portal: 'dormer' | 'personnel'
   ): LoginResult => {
     const user = findUserByEmail(email);
+    const isStaffRole =
+      Boolean(user) &&
+      (user!.role === 'administrator' ||
+        user!.role === 'personnel' ||
+        (user!.role as string) === 'management');
     if (
       !user ||
       user.password_hash !== password ||
       (portal === 'dormer' && user.role !== 'dormer') ||
-      (portal === 'personnel' && user.role !== 'management')
+      (portal === 'personnel' && !isStaffRole)
     ) {
       return {
         success: false,
@@ -132,20 +191,39 @@ export function OapProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    setState((prev) => ({ ...prev, currentUser: user }));
-    return { success: true, user };
+    const signedInUser: User = {
+      ...user,
+      last_sign_in: formatSignInTimestamp(),
+    };
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.user_id === user.user_id ? signedInUser : u)),
+      currentUser: signedInUser,
+    }));
+    return { success: true, user: signedInUser };
   };
 
   const activateDormerAccount = (
     email: string,
     tempPassword: string,
-    newPassword: string
+    newPassword: string,
+    portal?: 'dormer' | 'personnel'
   ): ActivateDormerResult => {
     const user = findUserByEmail(email);
-    if (!user || user.role !== 'dormer') {
+    const isStaffRole =
+      Boolean(user) &&
+      (user!.role === 'administrator' ||
+        user!.role === 'personnel' ||
+        (user!.role as string) === 'management');
+
+    if (
+      !user ||
+      (portal === 'dormer' && user.role !== 'dormer') ||
+      (portal === 'personnel' && !isStaffRole)
+    ) {
       return {
         success: false,
-        error: 'No dormer account found matching that student email.',
+        error: 'No pending account found matching that email address.',
       };
     }
 
@@ -182,6 +260,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
       password_hash: newPassword,
       account_status: 'active',
       status: 'active',
+      last_sign_in: formatSignInTimestamp(),
     };
 
     setState((prev) => ({
@@ -1543,6 +1622,32 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return uniqueTargetIds.length;
   };
 
+  // --- Renewal Management: Update Active Renewal Period Configuration ---
+  const updateRenewalPeriod = (
+    payload: UpdateRenewalPeriodPayload
+  ): ActionResult<RenewalPeriodConfig> => {
+    if (!payload.opens_date || !payload.deadline_date) {
+      return { ok: false, error: 'Opening date and deadline date are required.' };
+    }
+    if (payload.deadline_date < payload.opens_date) {
+      return { ok: false, error: 'Deadline date cannot be earlier than the opening date.' };
+    }
+
+    const updated: RenewalPeriodConfig = {
+      academic_term: payload.academic_term || state.renewalPeriod.academic_term,
+      opens_date: payload.opens_date,
+      deadline_date: payload.deadline_date,
+      status: payload.status,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      renewalPeriod: updated,
+    }));
+
+    return { ok: true, data: updated };
+  };
+
   // --- FR-18: Computed Absence Alerts (derived from attendance records, separate from occupancy) ---
   const absenceAlerts: AbsenceAlert[] = useMemo(() => {
     return state.dormers
@@ -1656,6 +1761,137 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
+  // --- User Management Actions ---
+  const createUserAccount = (payload: CreateUserAccountPayload): CreateUserAccountResult => {
+    const cleanName = payload.full_name.trim();
+    const cleanEmail = payload.email.trim().toLowerCase();
+
+    if (!cleanName) {
+      return { success: false, error: 'Full name is required.' };
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { success: false, error: 'Please enter a valid university email address.' };
+    }
+    if (state.users.some((u) => u.username.toLowerCase() === cleanEmail)) {
+      return { success: false, error: 'An account with this email address already exists.' };
+    }
+
+    const tempPassword = generateTempPassword();
+    const nextId = Math.max(0, ...state.users.map((u) => u.user_id)) + 1;
+    const resolvedDorm =
+      payload.role === 'administrator' ? 'All dorms' : payload.assigned_dormitory || 'Dorm A';
+
+    const newUser: User = {
+      user_id: nextId,
+      full_name: cleanName,
+      username: cleanEmail,
+      password_hash: tempPassword,
+      role: payload.role,
+      assigned_dormitory: resolvedDorm,
+      account_status: 'pending_activation',
+      status: 'pending_activation',
+      last_sign_in: 'Never',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: [newUser, ...prev.users],
+    }));
+
+    return { success: true, tempPassword, user: newUser };
+  };
+
+  const updateUserAccount = (
+    userId: number,
+    payload: UpdateUserAccountPayload
+  ): ActionResult<User> => {
+    const existing = state.users.find((u) => u.user_id === userId);
+    if (!existing) {
+      return { ok: false, error: 'User account not found.' };
+    }
+    const cleanName = payload.full_name !== undefined ? payload.full_name.trim() : existing.full_name;
+    if (payload.full_name !== undefined && !cleanName) {
+      return { ok: false, error: 'Full name cannot be empty.' };
+    }
+
+    const nextRole: UserRole = payload.role ?? existing.role;
+    const nextDorm =
+      nextRole === 'administrator'
+        ? 'All dorms'
+        : payload.assigned_dormitory ?? existing.assigned_dormitory ?? 'Dorm A';
+
+    const updatedUser: User = {
+      ...existing,
+      full_name: cleanName,
+      role: nextRole,
+      assigned_dormitory: nextDorm,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.user_id === userId ? updatedUser : u)),
+      currentUser: prev.currentUser?.user_id === userId ? updatedUser : prev.currentUser,
+    }));
+
+    return { ok: true, user: updatedUser };
+  };
+
+  const toggleUserStatus = (
+    userId: number,
+    newStatus: 'active' | 'inactive'
+  ): ActionResult<User> => {
+    const existing = state.users.find((u) => u.user_id === userId);
+    if (!existing) {
+      return { ok: false, error: 'User account not found.' };
+    }
+    if (newStatus === 'inactive' && state.currentUser?.user_id === userId) {
+      return {
+        ok: false,
+        error: 'You cannot deactivate the currently logged-in administrator account.',
+      };
+    }
+
+    const updatedUser: User = {
+      ...existing,
+      account_status: newStatus,
+      status: newStatus,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.user_id === userId ? updatedUser : u)),
+    }));
+
+    return { ok: true, user: updatedUser };
+  };
+
+  const resetUserPassword = (userId: number): ResetUserPasswordResult => {
+    const existing = state.users.find((u) => u.user_id === userId);
+    if (!existing) {
+      return { success: false, error: 'User account not found.' };
+    }
+
+    const tempPassword = generateTempPassword();
+    const shouldRequireActivation = existing.role === 'dormer';
+    const nextStatus = shouldRequireActivation
+      ? 'pending_activation'
+      : existing.status || existing.account_status;
+
+    const updatedUser: User = {
+      ...existing,
+      password_hash: tempPassword,
+      account_status: nextStatus,
+      status: nextStatus,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.user_id === userId ? updatedUser : u)),
+    }));
+
+    return { success: true, tempPassword };
+  };
+
   const value = {
     ...state,
     absenceAlerts,
@@ -1687,6 +1923,11 @@ export function OapProvider({ children }: { children: ReactNode }) {
     reviewRenewal,
     reviewRenewalRequest,
     sendRenewalReminders,
+    updateRenewalPeriod,
+    createUserAccount,
+    updateUserAccount,
+    toggleUserStatus,
+    resetUserPassword,
     markNotificationRead,
     resetDemoData,
   };

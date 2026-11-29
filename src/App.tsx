@@ -19,17 +19,7 @@ import PassSlipManagement from './pages/admin/PassSlipManagement';
 import ResidentMonitoring from './pages/admin/ResidentMonitoring';
 import RenewalManagement from './pages/admin/RenewalManagement';
 import AnalyticsReports from './pages/admin/AnalyticsReports';
-
-function ComingSoon({ title }: { title: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xs">
-      <h1 className="text-lg font-bold text-slate-900">{title}</h1>
-      <p className="mt-1 text-xs text-slate-500">
-        Ready to be built from your next Figma screen.
-      </p>
-    </div>
-  );
-}
+import UserManagement from './pages/admin/UserManagement';
 
 export default function App() {
   return (
@@ -57,7 +47,7 @@ export default function App() {
             <Route path="resident-monitoring" element={<Navigate to="/admin/monitoring" replace />} />
 <Route path="renewals" element={<RenewalManagement />} />
             <Route path="analytics" element={<AnalyticsReports />} />
-            <Route path="users" element={<ComingSoon title="User Management" />} />
+            <Route path="users" element={<UserManagement />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
