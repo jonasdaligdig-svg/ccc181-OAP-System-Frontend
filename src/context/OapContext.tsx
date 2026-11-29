@@ -23,6 +23,9 @@ import type {
   MonitoringRecord,
   RecordResidentMovementPayload,
   SaveResidentFollowUpPayload,
+  RenewalRequest,
+  RenewalStatus,
+  RenewalRequirementDetails,
   RecordAttendancePayload,
   AttendanceRecord,
   AddDormerData,
@@ -48,7 +51,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v10';
+const STORAGE_KEY = 'msun_oap_state_v11';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 function loadInitialState(): OapState {
@@ -1305,29 +1308,36 @@ export function OapProvider({ children }: { children: ReactNode }) {
   // --- FR-15: Submit Renewal Request (prevents duplicate per period) ---
   const submitRenewal = (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>): ActionResult => {
     const duplicate = state.renewalRequests.some(
-      (r) => r.dormer_id === dormerId && r.renewal_period === renewalPeriod
+      (r) => r.dormer_id === dormerId && (r.academic_term === renewalPeriod || r.renewal_period === renewalPeriod)
     );
     if (duplicate) {
       return { ok: false, error: `A renewal request for ${renewalPeriod} already exists.` };
     }
     const nextId = Math.max(0, ...state.renewalRequests.map((r) => r.renewal_id)) + 1;
+    const nowIso = new Date().toISOString();
+    const newReq: RenewalRequest = {
+      renewal_id: nextId,
+      dormer_id: dormerId,
+      academic_term: renewalPeriod,
+      submitted_at: nowIso.slice(0, 19),
+      status: 'pending',
+      enrollment_certificate_status: 'verified',
+      enrollment_certificate_file: 'Enrollment certificate.pdf',
+      dormitory_clearance_status: 'verified',
+      review_note: '',
+      reviewed_by: null,
+      reviewed_at: null,
+      submission_date: nowIso.slice(0, 10),
+      renewal_period: renewalPeriod,
+      consent_confirmed: true,
+      assessment_notes: '',
+      review_date: null,
+      renewal_status: 'pending',
+    };
     setState((prev) => ({
       ...prev,
       dormers: prev.dormers.map((d) => (d.dormer_id === dormerId ? { ...d, ...profileUpdates } : d)),
-      renewalRequests: [
-        {
-          renewal_id: nextId,
-          dormer_id: dormerId,
-          reviewed_by: null,
-          submission_date: new Date().toISOString().slice(0, 10),
-          renewal_period: renewalPeriod,
-          consent_confirmed: true,
-          assessment_notes: '',
-          review_date: null,
-          renewal_status: 'pending' as const,
-        },
-        ...prev.renewalRequests,
-      ],
+      renewalRequests: [newReq, ...prev.renewalRequests],
     }));
     return { ok: true };
   };
@@ -1338,6 +1348,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
       state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1;
     const req = state.renewalRequests.find((r) => r.renewal_id === renewalId);
     const dormer = state.dormers.find((d) => d.dormer_id === req?.dormer_id);
+    const nowIso = new Date().toISOString().slice(0, 19);
 
     setState((prev) => {
       const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
@@ -1347,8 +1358,8 @@ export function OapProvider({ children }: { children: ReactNode }) {
               notification_id: nextNotifId,
               user_id: dormer.user_id,
               notification_type: 'renewal_update',
-              message: `Your renewal for ${req!.renewal_period} was ${status.toUpperCase()}.`,
-              date_created: new Date().toISOString().slice(0, 19),
+              message: `Your renewal for ${req!.academic_term || req!.renewal_period} was ${status.toUpperCase()}.`,
+              date_created: nowIso,
               read_status: false,
             },
             ...prev.notifications,
@@ -1362,15 +1373,174 @@ export function OapProvider({ children }: { children: ReactNode }) {
           r.renewal_id === renewalId
             ? {
                 ...r,
-                renewal_status: status as RenewalRequest['renewal_status'],
+                status: status as RenewalStatus,
+                renewal_status: status as RenewalStatus,
+                review_note: assessmentNotes,
                 assessment_notes: assessmentNotes,
                 reviewed_by: reviewerId,
-                review_date: new Date().toISOString().slice(0, 19),
+                reviewed_at: nowIso,
+                review_date: nowIso,
               }
             : r
         ),
       };
     });
+  };
+
+  // --- Renewal Management: Structured Review & Completion Request ---
+  const reviewRenewalRequest = (
+    renewalId: number,
+    decision: 'approved' | 'incomplete' | 'rejected',
+    note: string,
+    requirementDetails?: RenewalRequirementDetails
+  ): ActionResult<RenewalRequest> => {
+    const req = state.renewalRequests.find((r) => r.renewal_id === renewalId);
+    if (!req) {
+      return { ok: false, error: 'Renewal request not found.' };
+    }
+    const cleanNote = note.trim();
+    if ((decision === 'incomplete' || decision === 'rejected') && !cleanNote) {
+      return { ok: false, error: 'Please include a clear note explaining what is required.' };
+    }
+
+    const reviewerId =
+      state.personnel.find((p) => p.user_id === state.currentUser?.user_id)?.personnel_id || 1;
+    const dormer = state.dormers.find((d) => d.dormer_id === req.dormer_id);
+    const nowIso = new Date().toISOString().slice(0, 19);
+
+    const detailParts: string[] = [];
+    if (cleanNote) detailParts.push(cleanNote);
+    if (requirementDetails?.enrollmentNote?.trim()) {
+      detailParts.push(`Enrollment certificate: ${requirementDetails.enrollmentNote.trim()}`);
+    }
+    if (requirementDetails?.clearanceNote?.trim()) {
+      detailParts.push(`Dormitory clearance: ${requirementDetails.clearanceNote.trim()}`);
+    }
+    const finalNote = detailParts.join(' · ') || req.review_note || '';
+
+    const updatedRequest: RenewalRequest = {
+      ...req,
+      status: decision,
+      renewal_status: decision,
+      enrollment_certificate_status:
+        decision === 'approved'
+          ? 'verified'
+          : requirementDetails?.missingEnrollment
+          ? 'missing'
+          : req.enrollment_certificate_status,
+      dormitory_clearance_status:
+        decision === 'approved'
+          ? 'verified'
+          : requirementDetails?.pendingClearance
+          ? 'pending'
+          : req.dormitory_clearance_status,
+      review_note: finalNote,
+      assessment_notes: finalNote,
+      reviewed_by: reviewerId,
+      reviewed_at: nowIso,
+      review_date: nowIso,
+    };
+
+    const statusText =
+      decision === 'approved'
+        ? 'APPROVED'
+        : decision === 'incomplete'
+        ? 'MARKED INCOMPLETE'
+        : 'REJECTED';
+
+    setState((prev) => {
+      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
+      const notifications = dormer?.user_id
+        ? [
+            {
+              notification_id: nextNotifId,
+              user_id: dormer.user_id,
+              notification_type: 'renewal_update',
+              message: `Your dormitory renewal for ${req.academic_term || req.renewal_period} was ${statusText}${
+                finalNote ? `: ${finalNote}` : '.'
+              }`,
+              date_created: nowIso,
+              read_status: false,
+            },
+            ...prev.notifications,
+          ]
+        : prev.notifications;
+
+      return {
+        ...prev,
+        notifications,
+        renewalRequests: prev.renewalRequests.map((r) =>
+          r.renewal_id === renewalId ? updatedRequest : r
+        ),
+      };
+    });
+
+    return { ok: true, data: updatedRequest };
+  };
+
+  // --- Renewal Management: Send Batch Renewal Reminders ---
+  const sendRenewalReminders = (
+    term: string,
+    targetGroup: 'incomplete' | 'not_applied' | 'all_pending'
+  ): number => {
+    const termRequests = state.renewalRequests.filter(
+      (r) => (r.academic_term || r.renewal_period) === term
+    );
+    const activeAssignedDormerIds = new Set(
+      state.roomAssignments
+        .filter((a) => a.assignment_status === 'active')
+        .map((a) => a.dormer_id)
+    );
+
+    const targetDormerIds: number[] =
+      targetGroup === 'incomplete'
+        ? termRequests
+            .filter((r) => (r.status || r.renewal_status) === 'incomplete')
+            .map((r) => r.dormer_id)
+        : targetGroup === 'not_applied'
+        ? Array.from(activeAssignedDormerIds).filter((id) => !new Set(termRequests.map((r) => r.dormer_id)).has(id))
+        : termRequests
+            .filter((r) => {
+              const s = r.status || r.renewal_status;
+              return s === 'pending' || s === 'incomplete';
+            })
+            .map((r) => r.dormer_id);
+
+    const uniqueTargetIds = Array.from(new Set(targetDormerIds));
+    const nowIso = new Date().toISOString().slice(0, 19);
+
+    const reminderMessage =
+      targetGroup === 'incomplete'
+        ? `Reminder: Please complete your missing requirements for ${term} dormitory renewal.`
+        : targetGroup === 'not_applied'
+        ? `Reminder: Please submit your dormitory renewal request for ${term} before the deadline.`
+        : `Reminder: Your ${term} dormitory renewal is pending completion or review.`;
+
+    setState((prev) => {
+      let nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
+      const newNotifications: Notification[] = [];
+      uniqueTargetIds.forEach((dormerId) => {
+        const dormer = prev.dormers.find((d) => d.dormer_id === dormerId);
+        if (dormer?.user_id) {
+          newNotifications.push({
+            notification_id: nextNotifId,
+            user_id: dormer.user_id,
+            notification_type: 'renewal_reminder',
+            message: reminderMessage,
+            date_created: nowIso,
+            read_status: false,
+          });
+          nextNotifId += 1;
+        }
+      });
+
+      return {
+        ...prev,
+        notifications: [...newNotifications, ...prev.notifications],
+      };
+    });
+
+    return uniqueTargetIds.length;
   };
 
   // --- FR-18: Computed Absence Alerts (derived from attendance records, separate from occupancy) ---
@@ -1515,12 +1685,11 @@ export function OapProvider({ children }: { children: ReactNode }) {
     saveResidentFollowUp,
     submitRenewal,
     reviewRenewal,
+    reviewRenewalRequest,
+    sendRenewalReminders,
     markNotificationRead,
     resetDemoData,
   };
 
   return <OapContext.Provider value={value}>{children}</OapContext.Provider>;
 }
-
-// Local type alias used only in this file
-type RenewalRequest = { renewal_status: 'pending' | 'approved' | 'rejected' };

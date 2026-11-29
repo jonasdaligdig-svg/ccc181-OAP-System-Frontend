@@ -175,16 +175,36 @@ export interface PassSlip {
   followup_date?: string;
 }
 
+export type RenewalAcademicTerm = '2nd Sem · AY 2026–27' | '1st Sem · AY 2026–27';
+export type RenewalStatus = 'pending' | 'approved' | 'incomplete' | 'rejected';
+
+export interface RenewalRequirementDetails {
+  enrollmentNote?: string;
+  clearanceNote?: string;
+  missingEnrollment?: boolean;
+  pendingClearance?: boolean;
+}
+
 export interface RenewalRequest {
   renewal_id: number;
   dormer_id: number;
+  academic_term: RenewalAcademicTerm | string;
+  submitted_at: string;
+  status: RenewalStatus;
+  enrollment_certificate_status: 'verified' | 'missing';
+  enrollment_certificate_file?: string;
+  dormitory_clearance_status: 'verified' | 'pending';
+  review_note?: string;
   reviewed_by: number | null;
+  reviewed_at?: string | null;
+
+  // Compatibility fields used across Dashboard / AdminLayout / DormerDashboard
   submission_date: string;
   renewal_period: string;
   consent_confirmed: boolean;
   assessment_notes: string;
   review_date: string | null;
-  renewal_status: "pending" | "approved" | "rejected";
+  renewal_status: RenewalStatus;
 }
 
 export type ResidentMovementType = 'returned' | 'departed' | 'checkin' | 'followup';
@@ -451,6 +471,16 @@ export interface OapContextValue extends OapState {
   ) => ActionResult<MonitoringRecord>;
   submitRenewal: (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>) => ActionResult;
   reviewRenewal: (renewalId: number, status: string, assessmentNotes: string) => void;
+  reviewRenewalRequest: (
+    renewalId: number,
+    decision: 'approved' | 'incomplete' | 'rejected',
+    note: string,
+    requirementDetails?: RenewalRequirementDetails
+  ) => ActionResult<RenewalRequest>;
+  sendRenewalReminders: (
+    term: string,
+    targetGroup: 'incomplete' | 'not_applied' | 'all_pending'
+  ) => number;
   markNotificationRead: (notificationId: number) => void;
   resetDemoData: () => void;
 }
