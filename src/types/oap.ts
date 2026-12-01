@@ -417,6 +417,21 @@ export interface SubmitPassSlipPayload {
   contact_during_leave?: string;
 }
 
+export interface SubmitDormerPassSlipPayload {
+  dormer_id: number;
+  departure_datetime: string;
+  expected_return_datetime: string;
+  destination: string;
+  purpose: string;
+}
+
+export interface SubmitDormerRenewalPayload {
+  dormer_id: number;
+  academic_term: string;
+  enrollment_certificate_file: string;
+  confirmed: boolean;
+}
+
 export interface CreatePassSlipPayload {
   dormer_id: number;
   destination: string;
@@ -491,6 +506,7 @@ export interface OapContextValue extends OapState {
   assignStudentToBed: (dormerId: number, bedId: number) => ActionResult;
   recordAttendance: (payload: RecordAttendancePayload) => ActionResult;
   submitPassSlip: (dormerId: number, payload: SubmitPassSlipPayload) => ActionResult;
+  submitDormerPassSlip: (payload: SubmitDormerPassSlipPayload) => ActionResult<PassSlip>;
   createPassSlip: (payload: CreatePassSlipPayload) => ActionResult<PassSlip>;
   reviewPassSlip: (
     passSlipId: number,
@@ -516,6 +532,7 @@ export interface OapContextValue extends OapState {
     payload: SaveResidentFollowUpPayload
   ) => ActionResult<MonitoringRecord>;
   submitRenewal: (dormerId: number, renewalPeriod: string, profileUpdates: Partial<Dormer>) => ActionResult;
+  submitDormerRenewal: (payload: SubmitDormerRenewalPayload) => ActionResult<RenewalRequest>;
   reviewRenewal: (renewalId: number, status: string, assessmentNotes: string) => void;
   reviewRenewalRequest: (
     renewalId: number,
@@ -541,5 +558,6 @@ export interface OapContextValue extends OapState {
   ) => ActionResult<UserAccount>;
   resetUserPassword: (userId: number) => ResetUserPasswordResult;
   markNotificationRead: (notificationId: number) => void;
+  markAllNotificationsRead: (dormerId: number) => void;
   resetDemoData: () => void;
 }

@@ -135,6 +135,18 @@ export const INITIAL_USERS: User[] = [
     last_sign_in: 'Nov 10, 2026 · 2:10 PM',
     student_number: '2024-0618',
   },
+  {
+    user_id: 11,
+    full_name: 'Leah P. Cruz',
+    username: 'leah.cruz@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm A',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Nov 28, 2026 · 7:40 PM',
+    student_number: '2023-0894',
+  },
 ];
 
 export const INITIAL_PERSONNEL: Personnel[] = [
@@ -491,7 +503,7 @@ export const INITIAL_DORMERS: Dormer[] = [
   },
   {
     dormer_id: 17,
-    user_id: null,
+    user_id: 11,
     student_number: '2023-0894',
     first_name: 'Leah',
     middle_name: 'P.',

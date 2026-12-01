@@ -29,6 +29,8 @@ export type {
   ResetUserPasswordResult,
   Room,
   SaveResidentFollowUpPayload,
+  SubmitDormerPassSlipPayload,
+  SubmitDormerRenewalPayload,
   SubmitPassSlipPayload,
   SubmitPublicApplicationPayload,
   SubmitPublicApplicationResult,
