@@ -27,4 +27,5 @@ Test credentials from `src/data/mockData.ts`:
 | **Dorm Personnel** | `admin@msunaawan.edu.ph` | `demo-admin-123` | Staff portal access |
 | **Dormer (Active)** | `juana.delacruz@msunaawan.edu.ph` | `demo-dormer-123` | Active resident account |
 | **Dormer (Active)** | `maria.santos@msunaawan.edu.ph` | `demo-dormer-123` | Active resident account |
+| **Dormer (Active — Ready for Renewal Demo)** | `leah.cruz@msunaawan.edu.ph` | `demo-dormer-123` | Active resident with no 2nd Sem renewal submitted yet |
 | **Dormer (First-Time Activation)** | `patricia.reyes@msunaawan.edu.ph` | `MSUN-TEMP-2026` | Temporary password — use via "Activate your account" |

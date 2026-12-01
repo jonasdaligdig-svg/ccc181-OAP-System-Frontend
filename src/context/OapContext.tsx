@@ -22,6 +22,8 @@ import type {
   SubmitPublicApplicationPayload,
   SubmitPublicApplicationResult,
   SubmitPassSlipPayload,
+  SubmitDormerPassSlipPayload,
+  SubmitDormerRenewalPayload,
   CreatePassSlipPayload,
   PassSlip,
   PassSlipStatus,
@@ -58,7 +60,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v13';
+const STORAGE_KEY = 'msun_oap_state_v15';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
@@ -68,13 +70,35 @@ const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
   status: 'open',
 };
 
+function mergeSeededUsers(savedUsers?: User[]): User[] {
+  if (!savedUsers || savedUsers.length === 0) return INITIAL_USERS;
+  const existingUsernames = new Set(
+    savedUsers.map((u) => u.username.trim().toLowerCase())
+  );
+  const missingSeeded = INITIAL_USERS.filter(
+    (seed) => !existingUsernames.has(seed.username.trim().toLowerCase())
+  );
+  if (missingSeeded.length === 0) return savedUsers;
+
+  const merged = [...savedUsers];
+  const usedIds = new Set(merged.map((u) => u.user_id));
+  for (const seed of missingSeeded) {
+    const nextId = usedIds.has(seed.user_id)
+      ? Math.max(0, ...merged.map((u) => u.user_id)) + 1
+      : seed.user_id;
+    usedIds.add(nextId);
+    merged.push({ ...seed, user_id: nextId });
+  }
+  return merged;
+}
+
 function loadInitialState(): OapState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved) as Partial<OapState>;
       return {
-        users: parsed.users || INITIAL_USERS,
+        users: mergeSeededUsers(parsed.users),
         personnel: parsed.personnel || INITIAL_PERSONNEL,
         buildings: parsed.buildings || INITIAL_BUILDINGS,
         rooms: parsed.rooms || INITIAL_ROOMS,
@@ -157,7 +181,13 @@ export function OapProvider({ children }: { children: ReactNode }) {
     password: string,
     portal: 'dormer' | 'personnel'
   ): LoginResult => {
-    const user = findUserByEmail(email);
+    const cleanEmail = email.trim().toLowerCase();
+    const stateUser = findUserByEmail(email);
+    const seedFallback =
+      !stateUser && cleanEmail
+        ? INITIAL_USERS.find((u) => u.username.toLowerCase() === cleanEmail)
+        : undefined;
+    const user = stateUser || seedFallback;
     const isStaffRole =
       Boolean(user) &&
       (user!.role === 'administrator' ||
@@ -191,13 +221,23 @@ export function OapProvider({ children }: { children: ReactNode }) {
       };
     }
 
+    const resolvedUserId =
+      stateUser || !state.users.some((u) => u.user_id === user.user_id)
+        ? user.user_id
+        : Math.max(0, ...state.users.map((u) => u.user_id)) + 1;
+
     const signedInUser: User = {
       ...user,
+      user_id: resolvedUserId,
       last_sign_in: formatSignInTimestamp(),
     };
     setState((prev) => ({
       ...prev,
-      users: prev.users.map((u) => (u.user_id === user.user_id ? signedInUser : u)),
+      users: prev.users.some(
+        (u) => u.username.toLowerCase() === signedInUser.username.toLowerCase()
+      )
+        ? prev.users.map((u) => (u.user_id === signedInUser.user_id ? signedInUser : u))
+        : [...prev.users, signedInUser],
       currentUser: signedInUser,
     }));
     return { success: true, user: signedInUser };
@@ -966,6 +1006,61 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
+  // --- Dormer Portal: Submit Pass Slip Request ---
+  const submitDormerPassSlip = (
+    payload: SubmitDormerPassSlipPayload
+  ): ActionResult<PassSlip> => {
+    const destination = payload.destination.trim();
+    const purpose = payload.purpose.trim();
+
+    if (!payload.dormer_id) {
+      return { ok: false, error: 'Resident profile not found.' };
+    }
+    if (!payload.departure_datetime || !payload.expected_return_datetime) {
+      return { ok: false, error: 'Departure and expected return date/time are required.' };
+    }
+    if (new Date(payload.expected_return_datetime) < new Date(payload.departure_datetime)) {
+      return { ok: false, error: 'Expected return date/time cannot be earlier than departure.' };
+    }
+    if (!destination) {
+      return { ok: false, error: 'Destination is required.' };
+    }
+    if (!purpose) {
+      return { ok: false, error: 'Purpose of leave is required.' };
+    }
+
+    const dormer = state.dormers.find((d) => d.dormer_id === payload.dormer_id);
+    if (!dormer) {
+      return { ok: false, error: 'Resident record not found.' };
+    }
+
+    const nextId = Math.max(145, ...state.passSlips.map((p) => p.pass_slip_id)) + 1;
+    const slipCode = `PS-2026-${String(nextId).padStart(4, '0')}`;
+    const newSlip: PassSlip = {
+      pass_slip_id: nextId,
+      slip_code: slipCode,
+      dormer_id: payload.dormer_id,
+      reviewed_by: null,
+      departure_datetime: payload.departure_datetime,
+      expected_return_datetime: payload.expected_return_datetime,
+      actual_return_datetime: null,
+      destination,
+      purpose,
+      contact_during_leave: dormer.contact_number || '',
+      status: 'pending',
+      request_status: 'pending',
+      review_notes: '',
+      remarks: '',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      passSlips: [newSlip, ...prev.passSlips],
+    }));
+
+    return { ok: true, data: newSlip };
+  };
+
   // --- Admin/Dormer Create Pass Slip ---
   const createPassSlip = (payload: CreatePassSlipPayload): ActionResult<PassSlip> => {
     const destination = payload.destination.trim();
@@ -1421,6 +1516,100 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
+  // --- Dormer Portal: Submit / Resubmit Renewal Request ---
+  const submitDormerRenewal = (
+    payload: SubmitDormerRenewalPayload
+  ): ActionResult<RenewalRequest> => {
+    if (!payload.dormer_id) {
+      return { ok: false, error: 'Resident profile not found.' };
+    }
+    const cleanFile = payload.enrollment_certificate_file.trim();
+    if (!cleanFile) {
+      return { ok: false, error: 'Please upload your current enrollment certificate.' };
+    }
+    if (!payload.confirmed) {
+      return {
+        ok: false,
+        error: 'Please confirm your details to request continued residency.',
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const existing = state.renewalRequests.find(
+      (r) =>
+        r.dormer_id === payload.dormer_id &&
+        (r.academic_term || r.renewal_period) === payload.academic_term
+    );
+
+    if (existing) {
+      const currentStatus = existing.status || existing.renewal_status;
+      if (currentStatus === 'pending' || currentStatus === 'approved') {
+        return {
+          ok: false,
+          error: `You already have ${
+            currentStatus === 'approved' ? 'an approved' : 'a pending'
+          } renewal request for ${payload.academic_term}.`,
+        };
+      }
+
+      // Resubmit incomplete (or rejected) request back to pending review
+      const updatedReq: RenewalRequest = {
+        ...existing,
+        academic_term: payload.academic_term,
+        renewal_period: payload.academic_term,
+        submitted_at: nowIso.slice(0, 19),
+        submission_date: nowIso.slice(0, 10),
+        status: 'pending',
+        renewal_status: 'pending',
+        enrollment_certificate_status: 'verified',
+        enrollment_certificate_file: cleanFile,
+        consent_confirmed: true,
+        review_note: '',
+        assessment_notes: '',
+        reviewed_by: null,
+        reviewed_at: null,
+        review_date: null,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        renewalRequests: prev.renewalRequests.map((r) =>
+          r.renewal_id === existing.renewal_id ? updatedReq : r
+        ),
+      }));
+
+      return { ok: true, data: updatedReq };
+    }
+
+    const nextId = Math.max(0, ...state.renewalRequests.map((r) => r.renewal_id)) + 1;
+    const newReq: RenewalRequest = {
+      renewal_id: nextId,
+      dormer_id: payload.dormer_id,
+      academic_term: payload.academic_term,
+      submitted_at: nowIso.slice(0, 19),
+      status: 'pending',
+      enrollment_certificate_status: 'verified',
+      enrollment_certificate_file: cleanFile,
+      dormitory_clearance_status: 'verified',
+      review_note: '',
+      reviewed_by: null,
+      reviewed_at: null,
+      submission_date: nowIso.slice(0, 10),
+      renewal_period: payload.academic_term,
+      consent_confirmed: true,
+      assessment_notes: '',
+      review_date: null,
+      renewal_status: 'pending',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      renewalRequests: [newReq, ...prev.renewalRequests],
+    }));
+
+    return { ok: true, data: newReq };
+  };
+
   // --- FR-16 & FR-21: Review Renewal Request + Notify Dormer ---
   const reviewRenewal = (renewalId: number, status: string, assessmentNotes: string) => {
     const reviewerId =
@@ -1703,6 +1892,28 @@ export function OapProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const markAllNotificationsRead = (dormerId: number) => {
+    const dormer = state.dormers.find((d) => d.dormer_id === dormerId);
+    const matchingUserIds = new Set<number>();
+    if (dormer?.user_id) matchingUserIds.add(dormer.user_id);
+    if (dormer?.email) {
+      const matchedUser = state.users.find(
+        (u) => u.username.toLowerCase() === dormer.email.toLowerCase()
+      );
+      if (matchedUser) matchingUserIds.add(matchedUser.user_id);
+    }
+    if (state.currentUser && dormer && dormer.user_id === state.currentUser.user_id) {
+      matchingUserIds.add(state.currentUser.user_id);
+    }
+
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        matchingUserIds.has(n.user_id) ? { ...n, read_status: true } : n
+      ),
+    }));
+  };
+
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(loadInitialState());
@@ -1912,6 +2123,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
     assignStudentToBed,
     recordAttendance,
     submitPassSlip,
+    submitDormerPassSlip,
     createPassSlip,
     reviewPassSlip,
     markPassSlipOut,
@@ -1920,6 +2132,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
     recordResidentMovement,
     saveResidentFollowUp,
     submitRenewal,
+    submitDormerRenewal,
     reviewRenewal,
     reviewRenewalRequest,
     sendRenewalReminders,
@@ -1929,6 +2142,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
     toggleUserStatus,
     resetUserPassword,
     markNotificationRead,
+    markAllNotificationsRead,
     resetDemoData,
   };
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Calendar,
   Check,
@@ -18,8 +19,11 @@ import {
 } from 'lucide-react';
 import { useOap } from '../../context/useOap';
 import type {
+  AttendanceRecord,
   Bed,
   Dormer,
+  MonitoringRecord,
+  PassSlip,
   RenewalAcademicTerm,
   RenewalRequest,
   RenewalStatus,
@@ -163,6 +167,196 @@ interface EnrichedRenewal {
   reviewerName: string;
 }
 
+interface ResidentHistorySummaryData {
+  presentCount: number;
+  absentCount: number;
+  totalAttendance: number;
+  attendanceRate: number;
+  consecutiveAbsences: number;
+  totalSlips: number;
+  overdueCount: number;
+  monitoringCount: number;
+  recentNotes: Array<{
+    id: number;
+    label: string;
+    date: string;
+    note: string;
+  }>;
+}
+
+function buildResidentHistorySummary(
+  dormerId: number,
+  attendanceRecords: AttendanceRecord[],
+  passSlips: PassSlip[],
+  monitoringRecords: MonitoringRecord[]
+): ResidentHistorySummaryData {
+  const logs = attendanceRecords
+    .filter((r) => r.dormer_id === dormerId)
+    .sort((a, b) => b.attendance_date.localeCompare(a.attendance_date));
+
+  const presentCount = logs.filter((r) => r.attendance_status === 'present').length;
+  const absentCount = logs.filter((r) => r.attendance_status === 'absent').length;
+  const totalAttendance = logs.length;
+  const attendanceRate =
+    totalAttendance > 0 ? Math.round((presentCount / totalAttendance) * 100) : 0;
+
+  let consecutiveAbsences = 0;
+  for (const log of logs) {
+    if (log.attendance_status === 'absent') {
+      consecutiveAbsences += 1;
+    } else {
+      break;
+    }
+  }
+
+  const dormerSlips = passSlips.filter((p) => p.dormer_id === dormerId);
+  const overdueCount = dormerSlips.filter((p) => {
+    const isMarkedOverdue = p.status === 'overdue' || p.request_status === 'overdue';
+    const isLateReturn =
+      Boolean(p.actual_return_datetime) &&
+      Boolean(p.expected_return_datetime) &&
+      new Date(p.actual_return_datetime!).getTime() >
+        new Date(p.expected_return_datetime).getTime();
+    return isMarkedOverdue || isLateReturn;
+  }).length;
+
+  const dormerMonitoring = monitoringRecords
+    .filter((m) => m.dormer_id === dormerId)
+    .sort((a, b) => b.monitoring_id - a.monitoring_id);
+
+  const recentNotes = dormerMonitoring.slice(0, 2).map((m) => {
+    const rawNote = (m.description || m.next_action || m.monitoring_type || '').trim();
+    const shortNote = rawNote.length > 90 ? `${rawNote.slice(0, 87)}...` : rawNote;
+    return {
+      id: m.monitoring_id,
+      label: m.monitoring_type || 'Monitoring note',
+      date: formatDateOnly(m.record_date),
+      note: shortNote,
+    };
+  });
+
+  return {
+    presentCount,
+    absentCount,
+    totalAttendance,
+    attendanceRate,
+    consecutiveAbsences,
+    totalSlips: dormerSlips.length,
+    overdueCount,
+    monitoringCount: dormerMonitoring.length,
+    recentNotes,
+  };
+}
+
+function ResidentHistorySummary({ summary }: { summary: ResidentHistorySummaryData }) {
+  const hasConsecutiveAbsenceAlert = summary.consecutiveAbsences >= 3;
+  const hasOverdue = summary.overdueCount > 0;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="rounded-xl border border-[#EFE6D2] bg-[#FFF8EB]/70 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+            Resident history summary (Decision support)
+          </span>
+        </div>
+
+        {/* Attendance */}
+        <div
+          className={`rounded-lg border px-3 py-2 text-xs ${
+            hasConsecutiveAbsenceAlert
+              ? 'border-amber-200 bg-amber-50 text-amber-900'
+              : 'border-slate-200/70 bg-white text-slate-700'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-semibold text-[#152852]">Attendance:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`font-semibold ${
+                  hasConsecutiveAbsenceAlert ? 'text-amber-800' : 'text-slate-800'
+                }`}
+              >
+                {summary.presentCount} present / {summary.absentCount} absent (
+                {summary.attendanceRate}% rate)
+              </span>
+              {hasConsecutiveAbsenceAlert && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  <AlertTriangle className="h-3 w-3" />
+                  {summary.consecutiveAbsences} consecutive absences
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pass Slips & Returns */}
+        <div
+          className={`rounded-lg border px-3 py-2 text-xs ${
+            hasOverdue
+              ? 'border-rose-200 bg-rose-50/80 text-rose-900'
+              : 'border-slate-200/70 bg-white text-slate-700'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-semibold text-[#152852]">Pass Slips &amp; Returns:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-slate-700">
+                {summary.totalSlips} total pass {summary.totalSlips === 1 ? 'slip' : 'slips'},
+              </span>
+              {hasOverdue ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                  {summary.overdueCount} overdue / late{' '}
+                  {summary.overdueCount === 1 ? 'return' : 'returns'}
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  No late returns
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Monitoring & Conduct Records */}
+        <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 text-xs text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-semibold text-[#152852]">
+              Monitoring &amp; Conduct Records:
+            </span>
+            {summary.monitoringCount > 0 ? (
+              <span className="font-semibold text-slate-800">
+                {summary.monitoringCount}{' '}
+                {summary.monitoringCount === 1 ? 'entry' : 'entries'} recorded
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                No incidents recorded
+              </span>
+            )}
+          </div>
+          {summary.recentNotes.length > 0 && (
+            <ul className="mt-1.5 space-y-1 border-t border-slate-100 pt-1.5">
+              {summary.recentNotes.map((item) => (
+                <li key={item.id} className="text-[11px] leading-snug text-slate-600">
+                  <span className="font-semibold text-slate-700">{item.label}</span>
+                  <span className="text-slate-400"> ({item.date}): </span>
+                  <span>{item.note}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <p className="px-0.5 text-[11px] text-slate-500">
+        Consolidated resident history for decision support. Final renewal decisions remain under
+        Dormitory Management.
+      </p>
+    </div>
+  );
+}
+
 export default function RenewalManagement() {
   const {
     renewalRequests,
@@ -172,6 +366,9 @@ export default function RenewalManagement() {
     beds,
     roomAssignments,
     personnel,
+    attendanceRecords,
+    passSlips,
+    monitoringRecords,
     reviewRenewalRequest,
     sendRenewalReminders,
     updateRenewalPeriod,
@@ -1180,6 +1377,15 @@ export default function RenewalManagement() {
                     </p>
                   </div>
 
+                  <ResidentHistorySummary
+                    summary={buildResidentHistorySummary(
+                      reviewItem.request.dormer_id,
+                      attendanceRecords,
+                      passSlips,
+                      monitoringRecords
+                    )}
+                  />
+
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-800">
                       Review note
@@ -1520,6 +1726,15 @@ export default function RenewalManagement() {
                     : 'Pending clearance'}
                 </p>
               </div>
+
+              <ResidentHistorySummary
+                summary={buildResidentHistorySummary(
+                  detailItem.request.dormer_id,
+                  attendanceRecords,
+                  passSlips,
+                  monitoringRecords
+                )}
+              />
 
               <div className="rounded-xl bg-[#F4F7FC] p-3.5">
                 <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">

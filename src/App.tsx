@@ -6,7 +6,10 @@ import PublicAbout from './pages/public/PublicAbout';
 import PublicApply from './pages/public/PublicApply';
 import PublicConfirmation from './pages/public/PublicConfirmation';
 import LoginPage from './pages/auth/LoginPage';
-import DormerDashboard from './pages/dormer/DormerDashboard';
+import DormerLayout from './components/DormerLayout';
+import DormerPassSlip from './pages/dormer/DormerPassSlip';
+import DormerRenewal from './pages/dormer/DormerRenewal';
+import DormerProfile from './pages/dormer/DormerProfile';
 import AdminLayout from './components/AdminLayout';
 import Dashboard from './pages/admin/Dashboard';
 import StudentManagement from './pages/admin/StudentManagement';
@@ -33,7 +36,13 @@ export default function App() {
             <Route path="/apply/confirmation" element={<PublicConfirmation />} />
           </Route>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/dormer/dashboard" element={<DormerDashboard />} />
+          <Route path="/dormer" element={<DormerLayout />}>
+            <Route index element={<Navigate to="/dormer/pass-slips" replace />} />
+            <Route path="dashboard" element={<Navigate to="/dormer/pass-slips" replace />} />
+            <Route path="pass-slips" element={<DormerPassSlip />} />
+            <Route path="renewal" element={<DormerRenewal />} />
+            <Route path="profile" element={<DormerProfile />} />
+          </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="students" element={<StudentManagement />} />
