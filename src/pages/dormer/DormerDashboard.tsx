@@ -74,7 +74,10 @@ export default function DormerDashboard() {
       : 'None filed';
 
     const unreadNotifications = notifications.filter(
-      (n) => currentUser && n.user_id === currentUser.user_id && !n.read_status
+      (n) =>
+        n.audience === 'dormer' &&
+        n.dormer_id === dormer.dormer_id &&
+        !n.is_read
     ).length;
 
     return {
@@ -82,7 +85,7 @@ export default function DormerDashboard() {
       latestRenewalStatus,
       unreadNotifications,
     };
-  }, [dormer, passSlips, renewalRequests, notifications, currentUser]);
+  }, [dormer, passSlips, renewalRequests, notifications]);
 
   const handleLogout = () => {
     logout();

@@ -280,14 +280,33 @@ export interface SaveResidentFollowUpPayload {
   note: string;
 }
 
-export interface Notification {
+export type NotificationAudience = 'personnel' | 'dormer';
+export type NotificationCategory =
+  | 'application'
+  | 'pass_slip'
+  | 'renewal'
+  | 'attendance'
+  | 'system';
+
+export interface NotificationItem {
   notification_id: number;
-  user_id: number;
-  notification_type: string;
+  audience: NotificationAudience;
+  dormer_id?: number;
+  category: NotificationCategory;
+  title: string;
   message: string;
-  date_created: string;
-  read_status: boolean;
+  created_at: string;
+  is_read: boolean;
+  target_route: string;
+
+  // Legacy compatibility fields
+  user_id?: number;
+  notification_type?: string;
+  date_created?: string;
+  read_status?: boolean;
 }
+
+export type Notification = NotificationItem;
 
 export interface OccupancyTrend {
   semester: string;
@@ -311,7 +330,7 @@ export interface OapState {
   renewalRequests: RenewalRequest[];
   renewalPeriod: RenewalPeriodConfig;
   monitoringRecords: MonitoringRecord[];
-  notifications: Notification[];
+  notifications: NotificationItem[];
   currentUser: User | null;
 }
 
@@ -557,7 +576,8 @@ export interface OapContextValue extends OapState {
     newStatus: 'active' | 'inactive'
   ) => ActionResult<UserAccount>;
   resetUserPassword: (userId: number) => ResetUserPasswordResult;
+  changePassword: (currentPassword: string, newPassword: string) => ActionResult<UserAccount>;
   markNotificationRead: (notificationId: number) => void;
-  markAllNotificationsRead: (dormerId: number) => void;
+  markAllNotificationsRead: (audience: NotificationAudience, dormerId?: number) => void;
   resetDemoData: () => void;
 }
