@@ -18,6 +18,21 @@ import type {
   OccupancyTrend,
 } from '../types/oap';
 
+function offsetDateString(daysOffset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const PASS_TODAY = offsetDateString(0);
+const PASS_TOMORROW = offsetDateString(1);
+const PASS_YESTERDAY = offsetDateString(-1);
+const PASS_TWO_DAYS_AGO = offsetDateString(-2);
+const PASS_THREE_DAYS_AGO = offsetDateString(-3);
+
 export const INITIAL_USERS: User[] = [
   {
     user_id: 1,
@@ -28,7 +43,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'All dorms',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 29, 2026 · 8:40 AM',
+    last_sign_in: 'Dec 03, 2026 · 8:40 AM',
   },
   {
     user_id: 2,
@@ -39,7 +54,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'All dorms',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 29, 2026 · 8:10 AM',
+    last_sign_in: 'Dec 03, 2026 · 8:10 AM',
   },
   {
     user_id: 8,
@@ -50,7 +65,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm A',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 29, 2026 · 7:55 AM',
+    last_sign_in: 'Dec 03, 2026 · 7:55 AM',
   },
   {
     user_id: 9,
@@ -61,7 +76,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm B',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 28, 2026 · 5:30 PM',
+    last_sign_in: 'Dec 02, 2026 · 5:30 PM',
   },
   {
     user_id: 3,
@@ -72,7 +87,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm A',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 28, 2026 · 9:15 PM',
+    last_sign_in: 'Dec 02, 2026 · 9:15 PM',
     student_number: '2023-0145',
   },
   {
@@ -84,7 +99,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm B',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 28, 2026 · 8:50 PM',
+    last_sign_in: 'Dec 02, 2026 · 8:50 PM',
     student_number: '2024-0321',
   },
   {
@@ -108,7 +123,7 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm A',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 27, 2026 · 6:20 PM',
+    last_sign_in: 'Dec 01, 2026 · 6:20 PM',
     student_number: '2025-0512',
   },
   {
@@ -144,8 +159,128 @@ export const INITIAL_USERS: User[] = [
     assigned_dormitory: 'Dorm A',
     account_status: 'active',
     status: 'active',
-    last_sign_in: 'Nov 28, 2026 · 7:40 PM',
+    last_sign_in: 'Dec 02, 2026 · 7:40 PM',
     student_number: '2023-0894',
+  },
+  {
+    user_id: 12,
+    full_name: 'Sarah L. Lim',
+    username: 'sarah.lim@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm A',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 8:05 PM',
+    student_number: '2023-0891',
+  },
+  {
+    user_id: 13,
+    full_name: 'Hannah G. Tan',
+    username: 'hannah.tan@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm A',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 01, 2026 · 5:15 PM',
+    student_number: '2023-0892',
+  },
+  {
+    user_id: 14,
+    full_name: 'Joyce K. Yap',
+    username: 'joyce.yap@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm A',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 9:00 PM',
+    student_number: '2023-0893',
+  },
+  {
+    user_id: 15,
+    full_name: 'Kristine Joy A. Bautista',
+    username: 'kristine.bautista@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm A',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 7:20 PM',
+    student_number: '2025-0411',
+  },
+  {
+    user_id: 16,
+    full_name: 'Jana B. Dalag',
+    username: 'jana.dalag@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm B',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 03, 2026 · 7:15 AM',
+    student_number: '2026-0045',
+  },
+  {
+    user_id: 17,
+    full_name: 'Angela Mae R. Soriano',
+    username: 'angela.soriano@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm B',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 8:30 PM',
+    student_number: '2024-0412',
+  },
+  {
+    user_id: 18,
+    full_name: 'Aira Joy V. Mercado',
+    username: 'aira.mercado@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm B',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 01, 2026 · 9:05 PM',
+    student_number: '2025-0623',
+  },
+  {
+    user_id: 19,
+    full_name: 'Rhea Mae C. Navarro',
+    username: 'rhea.navarro@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm B',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 6:50 PM',
+    student_number: '2024-0534',
+  },
+  {
+    user_id: 20,
+    full_name: 'Tricia Anne D. Castillo',
+    username: 'tricia.castillo@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm C',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 02, 2026 · 8:12 PM',
+    student_number: '2023-0745',
+  },
+  {
+    user_id: 21,
+    full_name: 'Jasmine F. Morales',
+    username: 'jasmine.morales@msunaawan.edu.ph',
+    password_hash: 'demo-dormer-123',
+    role: 'dormer',
+    assigned_dormitory: 'Dorm C',
+    account_status: 'active',
+    status: 'active',
+    last_sign_in: 'Dec 01, 2026 · 7:45 PM',
+    student_number: '2025-0831',
   },
 ];
 
@@ -174,66 +309,50 @@ export const INITIAL_BUILDINGS: Building[] = [
   { building_id: 3, building_name: 'Dormitory C' },
 ];
 
+// 12 rooms (4 in Dorm A, 4 in Dorm B, 4 in Dorm C), all 1st floor, capacity 4 each (48 beds total, 25 occupied)
 export const INITIAL_ROOMS: Room[] = [
-  { room_id: 101, building_id: 1, room_number: 'A-101', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-20' },
-  { room_id: 102, building_id: 1, room_number: 'A-104', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-18' },
-  { room_id: 103, building_id: 1, room_number: 'A-106', floor: '1st floor', capacity: 4, status: 'full', room_status: 'available', last_reviewed: '2026-11-21' },
-  { room_id: 201, building_id: 2, room_number: 'B-105', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-19' },
-  { room_id: 202, building_id: 2, room_number: 'B-114', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-17' },
-  { room_id: 203, building_id: 2, room_number: 'B-118', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-22' },
-  { room_id: 301, building_id: 3, room_number: 'C-102', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-16' },
-  { room_id: 302, building_id: 3, room_number: 'C-108', floor: '1st floor', capacity: 4, status: 'maintenance', room_status: 'unavailable', last_reviewed: '2026-11-15' },
-  { room_id: 303, building_id: 3, room_number: 'C-110', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-20' },
+  // Dormitory A (101-104): 4/4, 3/4, 3/4, 0/4 => 10 occupied
+  { room_id: 101, building_id: 1, room_number: 'A-101', floor: '1st floor', capacity: 4, status: 'full', room_status: 'available', last_reviewed: '2026-12-01' },
+  { room_id: 102, building_id: 1, room_number: 'A-102', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-30' },
+  { room_id: 103, building_id: 1, room_number: 'A-103', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-29' },
+  { room_id: 104, building_id: 1, room_number: 'A-104', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-28' },
+  // Dormitory B (105-108): 4/4, 3/4, 2/4, 0/4 => 9 occupied
+  { room_id: 201, building_id: 2, room_number: 'B-105', floor: '1st floor', capacity: 4, status: 'full', room_status: 'available', last_reviewed: '2026-12-01' },
+  { room_id: 202, building_id: 2, room_number: 'B-106', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-30' },
+  { room_id: 203, building_id: 2, room_number: 'B-107', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-29' },
+  { room_id: 204, building_id: 2, room_number: 'B-108', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-27' },
+  // Dormitory C (109-112): 4/4, 2/4, 0/4, 0/4 => 6 occupied
+  { room_id: 301, building_id: 3, room_number: 'C-109', floor: '1st floor', capacity: 4, status: 'full', room_status: 'available', last_reviewed: '2026-12-01' },
+  { room_id: 302, building_id: 3, room_number: 'C-110', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-29' },
+  { room_id: 303, building_id: 3, room_number: 'C-111', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-26' },
+  { room_id: 304, building_id: 3, room_number: 'C-112', floor: '1st floor', capacity: 4, status: 'available', room_status: 'available', last_reviewed: '2026-11-26' },
 ];
+
+function createRoomBeds(roomId: number, startBedId: number, occupiedCount: number): Bed[] {
+  return [0, 1, 2, 3].map((idx) => ({
+    bed_id: startBedId + idx,
+    room_id: roomId,
+    bed_number: `Bed 0${idx + 1}`,
+    bed_status: idx < occupiedCount ? 'occupied' : 'available',
+  }));
+}
 
 export const INITIAL_BEDS: Bed[] = [
-  // Dorm A - Room A-101 (4 beds, 2 occupied, 2 available)
-  { bed_id: 1, room_id: 101, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 2, room_id: 101, bed_number: 'Bed 02', bed_status: 'occupied' },
-  { bed_id: 3, room_id: 101, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 4, room_id: 101, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm A - Room A-104 (4 beds, 1 occupied, 3 available)
-  { bed_id: 5, room_id: 102, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 6, room_id: 102, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 7, room_id: 102, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 8, room_id: 102, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm A - Room A-106 (4 beds, 4 occupied - Full)
-  { bed_id: 21, room_id: 103, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 22, room_id: 103, bed_number: 'Bed 02', bed_status: 'occupied' },
-  { bed_id: 23, room_id: 103, bed_number: 'Bed 03', bed_status: 'occupied' },
-  { bed_id: 24, room_id: 103, bed_number: 'Bed 04', bed_status: 'occupied' },
-  // Dorm B - Room B-105 (4 beds, 1 occupied, 3 available)
-  { bed_id: 9, room_id: 201, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 10, room_id: 201, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 11, room_id: 201, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 12, room_id: 201, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm B - Room B-114 (4 beds, 1 occupied, 3 available)
-  { bed_id: 13, room_id: 202, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 14, room_id: 202, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 15, room_id: 202, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 16, room_id: 202, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm B - Room B-118 (4 beds, 4 available)
-  { bed_id: 25, room_id: 203, bed_number: 'Bed 01', bed_status: 'available' },
-  { bed_id: 26, room_id: 203, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 27, room_id: 203, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 28, room_id: 203, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm C - Room C-102 (4 beds, 1 occupied, 3 available)
-  { bed_id: 17, room_id: 301, bed_number: 'Bed 01', bed_status: 'occupied' },
-  { bed_id: 18, room_id: 301, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 19, room_id: 301, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 20, room_id: 301, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm C - Room C-108 (4 beds, maintenance)
-  { bed_id: 29, room_id: 302, bed_number: 'Bed 01', bed_status: 'available' },
-  { bed_id: 30, room_id: 302, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 31, room_id: 302, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 32, room_id: 302, bed_number: 'Bed 04', bed_status: 'available' },
-  // Dorm C - Room C-110 (4 beds, 4 available)
-  { bed_id: 33, room_id: 303, bed_number: 'Bed 01', bed_status: 'available' },
-  { bed_id: 34, room_id: 303, bed_number: 'Bed 02', bed_status: 'available' },
-  { bed_id: 35, room_id: 303, bed_number: 'Bed 03', bed_status: 'available' },
-  { bed_id: 36, room_id: 303, bed_number: 'Bed 04', bed_status: 'available' },
+  ...createRoomBeds(101, 1, 4),  // A-101: beds 1-4 occupied
+  ...createRoomBeds(102, 5, 3),  // A-102: beds 5-7 occupied, 8 available
+  ...createRoomBeds(103, 9, 3),  // A-103: beds 9-11 occupied, 12 available
+  ...createRoomBeds(104, 13, 0), // A-104: beds 13-16 available
+  ...createRoomBeds(201, 17, 4), // B-105: beds 17-20 occupied
+  ...createRoomBeds(202, 21, 3), // B-106: beds 21-23 occupied, 24 available
+  ...createRoomBeds(203, 25, 2), // B-107: beds 25-26 occupied, 27-28 available
+  ...createRoomBeds(204, 29, 0), // B-108: beds 29-32 available
+  ...createRoomBeds(301, 33, 4), // C-109: beds 33-36 occupied
+  ...createRoomBeds(302, 37, 2), // C-110: beds 37-38 occupied, 39-40 available
+  ...createRoomBeds(303, 41, 0), // C-111: beds 41-44 available
+  ...createRoomBeds(304, 45, 0), // C-112: beds 45-48 available
 ];
 
+// 28 female dormers total: 25 Active Residents (dormer_id 1..25) + 3 Pending Assignment (dormer_id 26..28)
 export const INITIAL_DORMERS: Dormer[] = [
   {
     dormer_id: 1,
@@ -250,6 +369,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Roberto Dela Cruz',
     emergency_contact_relationship: 'Father',
     emergency_contact_number: '0917-555-0199',
+    status: 'Active Resident',
   },
   {
     dormer_id: 2,
@@ -266,6 +386,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Lourdes Santos',
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0918-555-0198',
+    status: 'Active Resident',
   },
   {
     dormer_id: 3,
@@ -282,6 +403,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Carlos Reyes',
     emergency_contact_relationship: 'Father',
     emergency_contact_number: '0919-555-0197',
+    status: 'Active Resident',
   },
   {
     dormer_id: 4,
@@ -298,6 +420,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Teresa Gomez',
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0920-555-0196',
+    status: 'Active Resident',
   },
   {
     dormer_id: 5,
@@ -314,10 +437,11 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Mina Tan',
     emergency_contact_relationship: 'Guardian',
     emergency_contact_number: '0921-555-0195',
+    status: 'Active Resident',
   },
   {
     dormer_id: 6,
-    user_id: null,
+    user_id: 16,
     student_number: '2026-0045',
     first_name: 'Jana',
     middle_name: 'B.',
@@ -330,40 +454,41 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Ramon Dalag',
     emergency_contact_relationship: 'Father',
     emergency_contact_number: '0922-555-0194',
+    status: 'Active Resident',
   },
-  // Applicants without active bed assignments yet
   {
     dormer_id: 7,
-    user_id: null,
-    student_number: '2026-0112',
-    first_name: 'Clarisse',
-    middle_name: 'D.',
-    last_name: 'Mendoza',
-    email: 'clarisse.mendoza@msunaawan.edu.ph',
-    course: 'BS Marine Science',
-    year_level: '1st Year',
-    contact_number: '0923-555-0107',
-    address: 'Pagadian City, Zamboanga del Sur',
-    emergency_contact_name: 'Rico Mendoza',
-    emergency_contact_relationship: 'Father',
-    emergency_contact_number: '0923-555-0193',
+    user_id: 10,
+    student_number: '2024-0618',
+    first_name: 'Camille',
+    middle_name: 'M.',
+    last_name: 'Ramos',
+    email: 'camille.ramos@msunaawan.edu.ph',
+    course: 'BSEd - English',
+    year_level: '3rd Year',
+    contact_number: '0923-555-0108',
+    address: 'Tangub City, Misamis Occidental',
+    emergency_contact_name: 'Evelyn Ramos',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0923-555-0188',
+    status: 'Active Resident',
   },
   {
     dormer_id: 8,
-    user_id: null,
-    student_number: '2026-0188',
-    first_name: 'Mikaela',
-    middle_name: 'B.',
-    last_name: 'Flores',
-    email: 'mikaela.flores@msunaawan.edu.ph',
-    course: 'BSIT',
-    year_level: '1st Year',
-    contact_number: '0924-555-0108',
-    address: 'Naawan, Misamis Oriental',
-    emergency_contact_name: 'Nora Flores',
+    user_id: 15,
+    student_number: '2025-0411',
+    first_name: 'Kristine Joy',
+    middle_name: 'A.',
+    last_name: 'Bautista',
+    email: 'kristine.bautista@msunaawan.edu.ph',
+    course: 'BEEd',
+    year_level: '2nd Year',
+    contact_number: '0924-555-0119',
+    address: 'Tubod, Lanao del Norte',
+    emergency_contact_name: 'Marites Bautista',
     emergency_contact_relationship: 'Mother',
-    emergency_contact_number: '0924-555-0192',
-    status: 'Pending Assignment',
+    emergency_contact_number: '0924-555-0177',
+    status: 'Active Resident',
   },
   {
     dormer_id: 9,
@@ -380,7 +505,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Corazon Alcantara',
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0925-555-0191',
-    status: 'Pending Assignment',
+    status: 'Active Resident',
   },
   {
     dormer_id: 10,
@@ -397,24 +522,24 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Paolo Dizon',
     emergency_contact_relationship: 'Father',
     emergency_contact_number: '0926-555-0190',
-    status: 'Pending Assignment',
+    status: 'Active Resident',
   },
   {
     dormer_id: 11,
-    user_id: null,
-    student_number: '2025-0819',
-    first_name: 'Alyssa',
+    user_id: 17,
+    student_number: '2024-0412',
+    first_name: 'Angela Mae',
     middle_name: 'R.',
-    last_name: 'Torres',
-    email: 'alyssa.torres@msunaawan.edu.ph',
-    course: 'BS Environmental Science',
-    year_level: '2nd Year',
-    contact_number: '0927-555-0111',
-    address: 'Gingoog City, Misamis Oriental',
-    emergency_contact_name: 'Rebecca Torres',
+    last_name: 'Soriano',
+    email: 'angela.soriano@msunaawan.edu.ph',
+    course: 'BSEd - Mathematics',
+    year_level: '3rd Year',
+    contact_number: '0927-555-0121',
+    address: 'Oroquieta City, Misamis Occidental',
+    emergency_contact_name: 'Rosario Soriano',
     emergency_contact_relationship: 'Mother',
-    emergency_contact_number: '0927-555-0189',
-    status: 'Pending Assignment',
+    emergency_contact_number: '0927-555-0176',
+    status: 'Active Resident',
   },
   {
     dormer_id: 12,
@@ -431,7 +556,7 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Manuel Villanueva',
     emergency_contact_relationship: 'Father',
     emergency_contact_number: '0928-555-0188',
-    status: 'Pending Assignment',
+    status: 'Active Resident',
   },
   {
     dormer_id: 13,
@@ -448,11 +573,11 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_name: 'Josephine Salcedo',
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0929-555-0187',
-    status: 'Pending Assignment',
+    status: 'Active Resident',
   },
   {
     dormer_id: 14,
-    user_id: null,
+    user_id: 12,
     student_number: '2023-0891',
     first_name: 'Sarah',
     middle_name: 'L.',
@@ -469,7 +594,7 @@ export const INITIAL_DORMERS: Dormer[] = [
   },
   {
     dormer_id: 15,
-    user_id: null,
+    user_id: 13,
     student_number: '2023-0892',
     first_name: 'Hannah',
     middle_name: 'G.',
@@ -486,7 +611,7 @@ export const INITIAL_DORMERS: Dormer[] = [
   },
   {
     dormer_id: 16,
-    user_id: null,
+    user_id: 14,
     student_number: '2023-0893',
     first_name: 'Joyce',
     middle_name: 'K.',
@@ -518,24 +643,215 @@ export const INITIAL_DORMERS: Dormer[] = [
     emergency_contact_number: '0933-555-0179',
     status: 'Active Resident',
   },
+  {
+    dormer_id: 18,
+    user_id: 18,
+    student_number: '2025-0623',
+    first_name: 'Aira Joy',
+    middle_name: 'V.',
+    last_name: 'Mercado',
+    email: 'aira.mercado@msunaawan.edu.ph',
+    course: 'BSHM',
+    year_level: '2nd Year',
+    contact_number: '0934-555-0141',
+    address: 'Balingasag, Misamis Oriental',
+    emergency_contact_name: 'Vilma Mercado',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0934-555-0161',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 19,
+    user_id: 19,
+    student_number: '2024-0534',
+    first_name: 'Rhea Mae',
+    middle_name: 'C.',
+    last_name: 'Navarro',
+    email: 'rhea.navarro@msunaawan.edu.ph',
+    course: 'BSBA - Marketing',
+    year_level: '3rd Year',
+    contact_number: '0935-555-0142',
+    address: 'Medina, Misamis Oriental',
+    emergency_contact_name: 'Cesar Navarro',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0935-555-0162',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 20,
+    user_id: null,
+    student_number: '2025-0714',
+    first_name: 'Danica',
+    middle_name: 'L.',
+    last_name: 'Evangelista',
+    email: 'danica.evangelista@msunaawan.edu.ph',
+    course: 'DFT - Aquaculture',
+    year_level: '2nd Year',
+    contact_number: '0936-555-0143',
+    address: 'Kapatagan, Lanao del Norte',
+    emergency_contact_name: 'Lucia Evangelista',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0936-555-0163',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 21,
+    user_id: null,
+    student_number: '2024-0725',
+    first_name: 'Shaira',
+    middle_name: 'K.',
+    last_name: 'Pineda',
+    email: 'shaira.pineda@msunaawan.edu.ph',
+    course: 'BSEd - Sciences',
+    year_level: '3rd Year',
+    contact_number: '0937-555-0144',
+    address: 'Molave, Zamboanga del Sur',
+    emergency_contact_name: 'Katrina Pineda',
+    emergency_contact_relationship: 'Sister',
+    emergency_contact_number: '0937-555-0164',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 22,
+    user_id: 20,
+    student_number: '2023-0745',
+    first_name: 'Tricia Anne',
+    middle_name: 'D.',
+    last_name: 'Castillo',
+    email: 'tricia.castillo@msunaawan.edu.ph',
+    course: 'BS Agriculture - Agronomy',
+    year_level: '4th Year',
+    contact_number: '0938-555-0145',
+    address: 'Don Carlos, Bukidnon',
+    emergency_contact_name: 'Danilo Castillo',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0938-555-0165',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 23,
+    user_id: 21,
+    student_number: '2025-0831',
+    first_name: 'Jasmine',
+    middle_name: 'F.',
+    last_name: 'Morales',
+    email: 'jasmine.morales@msunaawan.edu.ph',
+    course: 'BS Agriculture - Animal Science',
+    year_level: '2nd Year',
+    contact_number: '0939-555-0146',
+    address: 'Claveria, Misamis Oriental',
+    emergency_contact_name: 'Fe Morales',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0939-555-0166',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 24,
+    user_id: null,
+    student_number: '2026-0388',
+    first_name: 'Lorraine',
+    middle_name: 'G.',
+    last_name: 'Pascual',
+    email: 'lorraine.pascual@msunaawan.edu.ph',
+    course: 'DFT - Fish Processing',
+    year_level: '1st Year',
+    contact_number: '0945-555-0147',
+    address: 'Jasaan, Misamis Oriental',
+    emergency_contact_name: 'Gemma Pascual',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0945-555-0167',
+    status: 'Active Resident',
+  },
+  {
+    dormer_id: 25,
+    user_id: null,
+    student_number: '2023-0912',
+    first_name: 'Marisol',
+    middle_name: 'E.',
+    last_name: 'De Leon',
+    email: 'marisol.deleon@msunaawan.edu.ph',
+    course: 'BS Forestry',
+    year_level: '4th Year',
+    contact_number: '0946-555-0148',
+    address: 'Quezon, Bukidnon',
+    emergency_contact_name: 'Eduardo De Leon',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0946-555-0168',
+    status: 'Active Resident',
+  },
+  // 3 Unassigned Dormers (Pending Assignment)
+  {
+    dormer_id: 26,
+    user_id: null,
+    student_number: '2026-0112',
+    first_name: 'Clarisse',
+    middle_name: 'D.',
+    last_name: 'Mendoza',
+    email: 'clarisse.mendoza@msunaawan.edu.ph',
+    course: 'BS Marine Science',
+    year_level: '1st Year',
+    contact_number: '0923-555-0107',
+    address: 'Pagadian City, Zamboanga del Sur',
+    emergency_contact_name: 'Rico Mendoza',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0923-555-0193',
+    status: 'Pending Assignment',
+  },
+  {
+    dormer_id: 27,
+    user_id: null,
+    student_number: '2026-0188',
+    first_name: 'Mikaela',
+    middle_name: 'B.',
+    last_name: 'Flores',
+    email: 'mikaela.flores@msunaawan.edu.ph',
+    course: 'BSIT',
+    year_level: '1st Year',
+    contact_number: '0924-555-0108',
+    address: 'Naawan, Misamis Oriental',
+    emergency_contact_name: 'Nora Flores',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0924-555-0192',
+    status: 'Pending Assignment',
+  },
+  {
+    dormer_id: 28,
+    user_id: null,
+    student_number: '2025-0819',
+    first_name: 'Alyssa',
+    middle_name: 'R.',
+    last_name: 'Torres',
+    email: 'alyssa.torres@msunaawan.edu.ph',
+    course: 'BS Environmental Science',
+    year_level: '2nd Year',
+    contact_number: '0927-555-0111',
+    address: 'Gingoog City, Misamis Oriental',
+    emergency_contact_name: 'Rebecca Torres',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0927-555-0189',
+    status: 'Pending Assignment',
+  },
 ];
 
-export const INITIAL_ATTENDANCE_CREDENTIALS: AttendanceCredential[] = [
-  { credential_id: 1, dormer_id: 1, fingerprint_user_id: 'FP-1001', pin_hash: '****145', credential_status: 'active' },
-  { credential_id: 2, dormer_id: 2, fingerprint_user_id: 'FP-1002', pin_hash: '****321', credential_status: 'active' },
-  { credential_id: 3, dormer_id: 3, fingerprint_user_id: 'FP-1003', pin_hash: '****789', credential_status: 'active' },
-  { credential_id: 4, dormer_id: 4, fingerprint_user_id: 'FP-1004', pin_hash: '****512', credential_status: 'active' },
-  { credential_id: 5, dormer_id: 5, fingerprint_user_id: 'FP-1005', pin_hash: '****967', credential_status: 'active' },
-  { credential_id: 6, dormer_id: 6, fingerprint_user_id: 'FP-1006', pin_hash: '****045', credential_status: 'active' },
-];
+export const INITIAL_ATTENDANCE_CREDENTIALS: AttendanceCredential[] = INITIAL_DORMERS.slice(
+  0,
+  25
+).map((d, index) => ({
+  credential_id: index + 1,
+  dormer_id: d.dormer_id,
+  fingerprint_user_id: `FP-${1001 + index}`,
+  pin_hash: `****${d.student_number.slice(-3)}`,
+  credential_status: 'active' as const,
+}));
 
+// 12 female applicants: 5 pending, 3 approved, 2 waitlisted, 2 rejected
 export const INITIAL_APPLICANTS: Applicant[] = [
   {
     applicant_id: 261,
-    dormer_id: 7,
+    dormer_id: 26, // Clarisse D. Mendoza — pending, DOST scholar
     application_code: 'APP-0261',
-    submitted_at: '2026-11-12T09:30:00',
-    application_date: '2026-11-12',
+    submitted_at: '2026-12-01T09:30:00',
+    application_date: '2026-12-01',
     status: 'pending',
     application_status: 'pending',
     is_scholar: true,
@@ -560,26 +876,26 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-261-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 12, 2026 · 09:31 AM',
-        file_name: 'cor_sem1_2026_mendoza.pdf',
+        submitted_at: 'Dec 1, 2026 · 09:31 AM',
+        file_name: 'cor_sem2_2026_mendoza.pdf',
       },
       {
         id: 'doc-scholar-261',
         title: 'Proof of Scholarship',
         file_type: 'PDF',
-        submitted_at: 'Nov 12, 2026 · 09:31 AM',
-        file_name: 'Proof_of_Scholarship_2026.pdf',
+        submitted_at: 'Dec 1, 2026 · 09:31 AM',
+        file_name: 'Proof_of_Scholarship_Mendoza.pdf',
       },
     ],
   },
   {
     applicant_id: 262,
-    dormer_id: 8,
+    dormer_id: 27, // Mikaela B. Flores — pending, non-scholar
     application_code: 'APP-0262',
-    submitted_at: '2026-11-14T14:15:00',
-    application_date: '2026-11-14',
-    status: 'waitlisted',
-    application_status: 'waitlisted',
+    submitted_at: '2026-12-01T14:15:00',
+    application_date: '2026-12-01',
+    status: 'pending',
+    application_status: 'pending',
     is_scholar: false,
     scholarship_status: false,
     home_address: 'Naawan, Misamis Oriental',
@@ -588,10 +904,10 @@ export const INITIAL_APPLICANTS: Applicant[] = [
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0924-555-0192',
     consent_confirmed: true,
-    decision_notes: 'Nearby municipality; placed on waitlist pending distant applicants.',
-    evaluation_notes: 'Nearby municipality; placed on waitlist pending distant applicants.',
-    evaluated_by: 1,
-    reviewed_at: '2026-11-16T11:00:00',
+    decision_notes: '',
+    evaluation_notes: 'Incoming first-year BSIT student awaiting initial screening.',
+    evaluated_by: null,
+    reviewed_at: null,
     checklist: {
       enrollment_confirmed: true,
       valid_student_id: true,
@@ -602,31 +918,31 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-262-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 14, 2026 · 02:15 PM',
-        file_name: 'cor_sem1_2026_flores.pdf',
+        submitted_at: 'Dec 1, 2026 · 02:15 PM',
+        file_name: 'cor_sem2_2026_flores.pdf',
       },
     ],
   },
   {
     applicant_id: 263,
-    dormer_id: 6,
+    dormer_id: 28, // Alyssa R. Torres — approved, scholar, Pending Assignment
     application_code: 'APP-0263',
-    submitted_at: '2026-11-10T08:45:00',
-    application_date: '2026-11-10',
+    submitted_at: '2026-11-16T11:05:00',
+    application_date: '2026-11-16',
     status: 'approved',
     application_status: 'approved',
     is_scholar: true,
     scholarship_status: true,
-    home_address: 'Valencia City, Bukidnon',
-    address: 'Valencia City, Bukidnon',
-    emergency_contact_name: 'Ramon Dalag',
-    emergency_contact_relationship: 'Father',
-    emergency_contact_number: '0922-555-0194',
+    home_address: 'Gingoog City, Misamis Oriental',
+    address: 'Gingoog City, Misamis Oriental',
+    emergency_contact_name: 'Rebecca Torres',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0927-555-0189',
     consent_confirmed: true,
-    decision_notes: 'Approved and ready for bed assignment. High priority DOST scholar.',
-    evaluation_notes: 'Approved and ready for bed assignment. High priority DOST scholar.',
+    decision_notes: 'All academic credentials and remote residency validated. Approved for bed assignment.',
+    evaluation_notes: 'All academic credentials and remote residency validated. Approved for bed assignment.',
     evaluated_by: 1,
-    reviewed_at: '2026-11-11T16:20:00',
+    reviewed_at: '2026-11-18T09:30:00',
     checklist: {
       enrollment_confirmed: true,
       valid_student_id: true,
@@ -637,24 +953,24 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-263-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 10, 2026 · 08:45 AM',
-        file_name: 'cor_sem1_2026_dalag.pdf',
+        submitted_at: 'Nov 16, 2026 · 11:07 AM',
+        file_name: 'cor_sem1_2026_torres.pdf',
       },
       {
         id: 'doc-scholar-263',
         title: 'Proof of Scholarship',
         file_type: 'PDF',
-        submitted_at: 'Nov 10, 2026 · 08:45 AM',
-        file_name: 'Proof_of_Scholarship_2026.pdf',
+        submitted_at: 'Nov 16, 2026 · 11:07 AM',
+        file_name: 'Proof_of_Scholarship_Torres.pdf',
       },
     ],
   },
   {
     applicant_id: 264,
-    dormer_id: 9,
+    dormer_id: 9, // Bea C. Alcantara — pending, BFAR scholar
     application_code: 'APP-0264',
-    submitted_at: '2026-11-18T10:20:00',
-    application_date: '2026-11-18',
+    submitted_at: '2026-11-28T10:20:00',
+    application_date: '2026-11-28',
     status: 'pending',
     application_status: 'pending',
     is_scholar: true,
@@ -679,21 +995,21 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-264-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 18, 2026 · 10:21 AM',
-        file_name: 'cor_sem1_2026_alcantara.pdf',
+        submitted_at: 'Nov 28, 2026 · 10:21 AM',
+        file_name: 'cor_sem2_2026_alcantara.pdf',
       },
       {
         id: 'doc-scholar-264',
         title: 'Proof of Scholarship',
         file_type: 'PDF',
-        submitted_at: 'Nov 18, 2026 · 10:21 AM',
-        file_name: 'Proof_of_Scholarship_2026.pdf',
+        submitted_at: 'Nov 28, 2026 · 10:21 AM',
+        file_name: 'Proof_of_Scholarship_Alcantara.pdf',
       },
     ],
   },
   {
     applicant_id: 265,
-    dormer_id: 10,
+    dormer_id: 10, // Nicole P. Dizon — rejected
     application_code: 'APP-0265',
     submitted_at: '2026-11-15T16:40:00',
     application_date: '2026-11-15',
@@ -728,24 +1044,24 @@ export const INITIAL_APPLICANTS: Applicant[] = [
   },
   {
     applicant_id: 266,
-    dormer_id: 11,
+    dormer_id: 6, // Jana B. Dalag — approved, scholar
     application_code: 'APP-0266',
-    submitted_at: '2026-11-16T11:05:00',
-    application_date: '2026-11-16',
+    submitted_at: '2026-11-10T08:45:00',
+    application_date: '2026-11-10',
     status: 'approved',
     application_status: 'approved',
     is_scholar: true,
     scholarship_status: true,
-    home_address: 'Gingoog City, Misamis Oriental',
-    address: 'Gingoog City, Misamis Oriental',
-    emergency_contact_name: 'Rebecca Torres',
-    emergency_contact_relationship: 'Mother',
-    emergency_contact_number: '0927-555-0189',
+    home_address: 'Valencia City, Bukidnon',
+    address: 'Valencia City, Bukidnon',
+    emergency_contact_name: 'Ramon Dalag',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0922-555-0194',
     consent_confirmed: true,
-    decision_notes: 'All academic credentials and remote residency validated. Approved.',
-    evaluation_notes: 'All academic credentials and remote residency validated. Approved.',
+    decision_notes: 'Approved and assigned to Dormitory B. High priority DOST scholar.',
+    evaluation_notes: 'Approved and assigned to Dormitory B. High priority DOST scholar.',
     evaluated_by: 1,
-    reviewed_at: '2026-11-18T09:30:00',
+    reviewed_at: '2026-11-11T16:20:00',
     checklist: {
       enrollment_confirmed: true,
       valid_student_id: true,
@@ -756,24 +1072,24 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-266-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 16, 2026 · 11:07 AM',
-        file_name: 'cor_sem1_2026_torres.pdf',
+        submitted_at: 'Nov 10, 2026 · 08:45 AM',
+        file_name: 'cor_sem1_2026_dalag.pdf',
       },
       {
         id: 'doc-scholar-266',
         title: 'Proof of Scholarship',
         file_type: 'PDF',
-        submitted_at: 'Nov 16, 2026 · 11:07 AM',
-        file_name: 'Proof_of_Scholarship_2026.pdf',
+        submitted_at: 'Nov 10, 2026 · 08:45 AM',
+        file_name: 'Proof_of_Scholarship_Dalag.pdf',
       },
     ],
   },
   {
     applicant_id: 267,
-    dormer_id: 12,
+    dormer_id: 12, // Chloe M. Villanueva — pending, non-scholar
     application_code: 'APP-0267',
-    submitted_at: '2026-11-20T13:50:00',
-    application_date: '2026-11-20',
+    submitted_at: '2026-11-29T13:50:00',
+    application_date: '2026-11-29',
     status: 'pending',
     application_status: 'pending',
     is_scholar: false,
@@ -798,14 +1114,14 @@ export const INITIAL_APPLICANTS: Applicant[] = [
         id: 'doc-267-cor',
         title: 'Certificate of Registration (COR)',
         file_type: 'PDF',
-        submitted_at: 'Nov 20, 2026 · 01:52 PM',
-        file_name: 'cor_sem1_2026_villanueva.pdf',
+        submitted_at: 'Nov 29, 2026 · 01:52 PM',
+        file_name: 'cor_sem2_2026_villanueva.pdf',
       },
     ],
   },
   {
     applicant_id: 268,
-    dormer_id: 13,
+    dormer_id: 13, // Erika J. Salcedo — waitlisted (neutral reason)
     application_code: 'APP-0268',
     submitted_at: '2026-11-17T15:25:00',
     application_date: '2026-11-17',
@@ -819,8 +1135,8 @@ export const INITIAL_APPLICANTS: Applicant[] = [
     emergency_contact_relationship: 'Mother',
     emergency_contact_number: '0929-555-0187',
     consent_confirmed: true,
-    decision_notes: 'Placed on waitlist pending final slot allocation review.',
-    evaluation_notes: 'Placed on waitlist pending final slot allocation review.',
+    decision_notes: 'Placed on waitlist pending final slot allocation review for nearby municipalities.',
+    evaluation_notes: 'Placed on waitlist pending final slot allocation review for nearby municipalities.',
     evaluated_by: 1,
     reviewed_at: '2026-11-19T14:40:00',
     checklist: {
@@ -838,61 +1154,293 @@ export const INITIAL_APPLICANTS: Applicant[] = [
       },
     ],
   },
+  {
+    applicant_id: 269,
+    dormer_id: 19, // Rhea Mae C. Navarro — pending, scholar
+    application_code: 'APP-0269',
+    submitted_at: '2026-12-02T09:05:00',
+    application_date: '2026-12-02',
+    status: 'pending',
+    application_status: 'pending',
+    is_scholar: true,
+    scholarship_status: true,
+    home_address: 'Medina, Misamis Oriental',
+    address: 'Medina, Misamis Oriental',
+    emergency_contact_name: 'Cesar Navarro',
+    emergency_contact_relationship: 'Father',
+    emergency_contact_number: '0935-555-0162',
+    consent_confirmed: true,
+    decision_notes: '',
+    evaluation_notes: 'CHED Tertiary Education Subsidy grantee from eastern Misamis Oriental.',
+    evaluated_by: null,
+    reviewed_at: null,
+    checklist: {
+      enrollment_confirmed: true,
+      valid_student_id: true,
+      completed_application: true,
+    },
+    documents: [
+      {
+        id: 'doc-269-cor',
+        title: 'Certificate of Registration (COR)',
+        file_type: 'PDF',
+        submitted_at: 'Dec 2, 2026 · 09:06 AM',
+        file_name: 'cor_sem2_2026_navarro.pdf',
+      },
+      {
+        id: 'doc-scholar-269',
+        title: 'Proof of Scholarship',
+        file_type: 'PDF',
+        submitted_at: 'Dec 2, 2026 · 09:06 AM',
+        file_name: 'Proof_of_Scholarship_Navarro.pdf',
+      },
+    ],
+  },
+  {
+    applicant_id: 270,
+    dormer_id: 18, // Aira Joy V. Mercado — approved, non-scholar
+    application_code: 'APP-0270',
+    submitted_at: '2026-11-12T10:15:00',
+    application_date: '2026-11-12',
+    status: 'approved',
+    application_status: 'approved',
+    is_scholar: false,
+    scholarship_status: false,
+    home_address: 'Balingasag, Misamis Oriental',
+    address: 'Balingasag, Misamis Oriental',
+    emergency_contact_name: 'Vilma Mercado',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0934-555-0161',
+    consent_confirmed: true,
+    decision_notes: 'Verified COR and student ID. Approved for Dormitory B placement.',
+    evaluation_notes: 'Verified COR and student ID. Approved for Dormitory B placement.',
+    evaluated_by: 2,
+    reviewed_at: '2026-11-14T11:20:00',
+    checklist: {
+      enrollment_confirmed: true,
+      valid_student_id: true,
+      completed_application: true,
+    },
+    documents: [
+      {
+        id: 'doc-270-cor',
+        title: 'Certificate of Registration (COR)',
+        file_type: 'PDF',
+        submitted_at: 'Nov 12, 2026 · 10:16 AM',
+        file_name: 'cor_sem1_2026_mercado.pdf',
+      },
+    ],
+  },
+  {
+    applicant_id: 271,
+    dormer_id: 20, // Danica L. Evangelista — waitlisted (neutral reason)
+    application_code: 'APP-0271',
+    submitted_at: '2026-11-21T14:50:00',
+    application_date: '2026-11-21',
+    status: 'waitlisted',
+    application_status: 'waitlisted',
+    is_scholar: false,
+    scholarship_status: false,
+    home_address: 'Kapatagan, Lanao del Norte',
+    address: 'Kapatagan, Lanao del Norte',
+    emergency_contact_name: 'Lucia Evangelista',
+    emergency_contact_relationship: 'Mother',
+    emergency_contact_number: '0936-555-0163',
+    consent_confirmed: true,
+    decision_notes: 'Waitlisted while regional distance priority verification is in progress.',
+    evaluation_notes: 'Waitlisted while regional distance priority verification is in progress.',
+    evaluated_by: 2,
+    reviewed_at: '2026-11-23T15:10:00',
+    checklist: {
+      enrollment_confirmed: true,
+      valid_student_id: true,
+      completed_application: true,
+    },
+    documents: [
+      {
+        id: 'doc-271-cor',
+        title: 'Certificate of Registration (COR)',
+        file_type: 'PDF',
+        submitted_at: 'Nov 21, 2026 · 02:51 PM',
+        file_name: 'cor_sem1_2026_evangelista.pdf',
+      },
+    ],
+  },
+  {
+    applicant_id: 272,
+    dormer_id: 21, // Shaira K. Pineda — rejected
+    application_code: 'APP-0272',
+    submitted_at: '2026-11-18T16:10:00',
+    application_date: '2026-11-18',
+    status: 'rejected',
+    application_status: 'rejected',
+    is_scholar: false,
+    scholarship_status: false,
+    home_address: 'Molave, Zamboanga del Sur',
+    address: 'Molave, Zamboanga del Sur',
+    emergency_contact_name: 'Katrina Pineda',
+    emergency_contact_relationship: 'Sister',
+    emergency_contact_number: '0937-555-0164',
+    consent_confirmed: true,
+    decision_notes: 'Submitted Certificate of Registration was from a prior academic term.',
+    evaluation_notes: 'Submitted Certificate of Registration was from a prior academic term.',
+    evaluated_by: 1,
+    reviewed_at: '2026-11-20T10:00:00',
+    checklist: {
+      enrollment_confirmed: false,
+      valid_student_id: true,
+      completed_application: true,
+    },
+    documents: [
+      {
+        id: 'doc-272-cor',
+        title: 'Certificate of Registration (COR)',
+        file_type: 'PDF',
+        submitted_at: 'Nov 18, 2026 · 04:12 PM',
+        file_name: 'cor_previous_pineda.pdf',
+      },
+    ],
+  },
 ];
 
+// 25 active room assignments matching the exact 25 occupied beds across Dorm A (10), Dorm B (9), Dorm C (6)
 export const INITIAL_ROOM_ASSIGNMENTS: RoomAssignment[] = [
-  { assignment_id: 1, dormer_id: 1, bed_id: 5, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 2, dormer_id: 2, bed_id: 9, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 3, dormer_id: 3, bed_id: 1, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 4, dormer_id: 4, bed_id: 2, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 5, dormer_id: 5, bed_id: 17, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 6, dormer_id: 6, bed_id: 13, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 7, dormer_id: 14, bed_id: 21, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 8, dormer_id: 15, bed_id: 22, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 9, dormer_id: 16, bed_id: 23, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
-  { assignment_id: 10, dormer_id: 17, bed_id: 24, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm A - A-101 (beds 1-4)
+  { assignment_id: 1, dormer_id: 1, bed_id: 1, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 2, dormer_id: 3, bed_id: 2, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 3, dormer_id: 4, bed_id: 3, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 4, dormer_id: 17, bed_id: 4, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm A - A-102 (beds 5-7)
+  { assignment_id: 5, dormer_id: 14, bed_id: 5, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 6, dormer_id: 15, bed_id: 6, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 7, dormer_id: 16, bed_id: 7, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm A - A-103 (beds 9-11)
+  { assignment_id: 8, dormer_id: 24, bed_id: 9, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 9, dormer_id: 8, bed_id: 10, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 10, dormer_id: 9, bed_id: 11, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm B - B-105 (beds 17-20)
+  { assignment_id: 11, dormer_id: 2, bed_id: 17, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 12, dormer_id: 6, bed_id: 18, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 13, dormer_id: 10, bed_id: 19, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 14, dormer_id: 11, bed_id: 20, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm B - B-106 (beds 21-23)
+  { assignment_id: 15, dormer_id: 12, bed_id: 21, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 16, dormer_id: 13, bed_id: 22, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 17, dormer_id: 18, bed_id: 23, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm B - B-107 (beds 25-26)
+  { assignment_id: 18, dormer_id: 19, bed_id: 25, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 19, dormer_id: 20, bed_id: 26, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm C - C-109 (beds 33-36)
+  { assignment_id: 20, dormer_id: 5, bed_id: 33, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 21, dormer_id: 21, bed_id: 34, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 22, dormer_id: 22, bed_id: 35, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 23, dormer_id: 23, bed_id: 36, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  // Dorm C - C-110 (beds 37-38)
+  { assignment_id: 24, dormer_id: 7, bed_id: 37, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
+  { assignment_id: 25, dormer_id: 25, bed_id: 38, start_date: '2026-08-15', end_date: null, assignment_status: 'active' },
 ];
 
-// Consecutive absences for dormer_id 1 (3 nights) and dormer_id 4 (4 nights) trigger absence alerts without vacating beds
-export const INITIAL_ATTENDANCE_RECORDS: AttendanceRecord[] = [
-  { attendance_id: 1, dormer_id: 1, attendance_date: '2026-11-19', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-  { attendance_id: 2, dormer_id: 1, attendance_date: '2026-11-20', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-  { attendance_id: 3, dormer_id: 1, attendance_date: '2026-11-21', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-
-  { attendance_id: 4, dormer_id: 2, attendance_date: '2026-11-20', time_recorded: '20:42:10', recording_method: 'fingerprint', attendance_status: 'present' },
-  { attendance_id: 5, dormer_id: 2, attendance_date: '2026-11-21', time_recorded: '20:35:04', recording_method: 'fingerprint', attendance_status: 'present' },
-
-  { attendance_id: 6, dormer_id: 3, attendance_date: '2026-11-20', time_recorded: '20:51:22', recording_method: 'numeric_id_pin', attendance_status: 'present' },
-  { attendance_id: 7, dormer_id: 3, attendance_date: '2026-11-21', time_recorded: '20:48:11', recording_method: 'fingerprint', attendance_status: 'excused' },
-
-  { attendance_id: 8, dormer_id: 4, attendance_date: '2026-11-18', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-  { attendance_id: 9, dormer_id: 4, attendance_date: '2026-11-19', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-  { attendance_id: 10, dormer_id: 4, attendance_date: '2026-11-20', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-  { attendance_id: 11, dormer_id: 4, attendance_date: '2026-11-21', time_recorded: '21:00:00', recording_method: 'manual', attendance_status: 'absent' },
-
-  { attendance_id: 12, dormer_id: 5, attendance_date: '2026-11-21', time_recorded: '20:15:30', recording_method: 'fingerprint', attendance_status: 'present' },
-  { attendance_id: 13, dormer_id: 6, attendance_date: '2026-11-21', time_recorded: '20:28:19', recording_method: 'fingerprint', attendance_status: 'present' },
+// Nightly roll call across the 5 most recent dates for all 25 active assigned residents.
+// Dormer 1 (3 nights), Dormer 4 (4 nights), and Dormer 15 (3 nights) trigger 3+ consecutive absence alerts.
+const ATTENDANCE_DATES = [
+  offsetDateString(-4),
+  offsetDateString(-3),
+  offsetDateString(-2),
+  offsetDateString(-1),
+  offsetDateString(0),
 ];
 
-function offsetDateString(daysOffset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysOffset);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+type NightEntry = {
+  status: 'present' | 'absent' | 'excused';
+  method: 'fingerprint' | 'numeric_id_pin' | 'manual';
+  time: string;
+};
+
+function buildAttendanceRecords(): AttendanceRecord[] {
+  const records: AttendanceRecord[] = [];
+  let nextId = 1;
+
+  for (let dIdx = 0; dIdx < 25; dIdx++) {
+    const dormerId = dIdx + 1;
+    for (let nIdx = 0; nIdx < ATTENDANCE_DATES.length; nIdx++) {
+      const date = ATTENDANCE_DATES[nIdx];
+      let entry: NightEntry;
+
+      if (dormerId === 1) {
+        // 3 consecutive absences on most recent 3 nights
+        entry =
+          nIdx >= 2
+            ? { status: 'absent', method: 'manual', time: '21:00:00' }
+            : { status: 'present', method: 'fingerprint', time: '20:32:14' };
+      } else if (dormerId === 4) {
+        // 4 consecutive absences on most recent 4 nights
+        entry =
+          nIdx >= 1
+            ? { status: 'absent', method: 'manual', time: '21:00:00' }
+            : { status: 'present', method: 'fingerprint', time: '20:28:40' };
+      } else if (dormerId === 15) {
+        // 3 consecutive absences on most recent 3 nights
+        entry =
+          nIdx >= 2
+            ? { status: 'absent', method: 'manual', time: '21:00:00' }
+            : { status: 'present', method: 'numeric_id_pin', time: '20:41:09' };
+      } else if (dormerId === 3 && nIdx === 4) {
+        entry = { status: 'excused', method: 'fingerprint', time: '20:48:11' };
+      } else if ((dormerId === 10 && nIdx === 1) || (dormerId === 21 && nIdx === 2)) {
+        // Occasional non-consecutive single absence
+        entry = { status: 'absent', method: 'manual', time: '21:00:00' };
+      } else if (dormerId % 5 === 0) {
+        entry = { status: 'present', method: 'numeric_id_pin', time: `20:${String(20 + (dIdx % 35)).padStart(2, '0')}:18` };
+      } else if ((dormerId + nIdx) % 9 === 0) {
+        entry = { status: 'present', method: 'manual', time: `20:${String(15 + (dIdx % 40)).padStart(2, '0')}:05` };
+      } else {
+        const minute = String(10 + ((dIdx * 3 + nIdx * 7) % 48)).padStart(2, '0');
+        const second = String(10 + ((dIdx * 11 + nIdx * 5) % 49)).padStart(2, '0');
+        entry = {
+          status: 'present',
+          method: nIdx % 4 === 0 && dIdx % 3 === 0 ? 'numeric_id_pin' : 'fingerprint',
+          time: `20:${minute}:${second}`,
+        };
+      }
+
+      records.push({
+        attendance_id: nextId++,
+        dormer_id: dormerId,
+        attendance_date: date,
+        time_recorded: entry.time,
+        recording_method: entry.method,
+        attendance_status: entry.status,
+      });
+    }
+  }
+
+  return records;
 }
 
-const PASS_TODAY = offsetDateString(0);
-const PASS_TOMORROW = offsetDateString(1);
-const PASS_YESTERDAY = offsetDateString(-1);
-const PASS_TWO_DAYS_AGO = offsetDateString(-2);
+export const INITIAL_ATTENDANCE_RECORDS: AttendanceRecord[] = buildAttendanceRecords();
 
+// 12 pass slips: 3 pending, 2 approved, 2 out, 2 overdue, 2 returned, 1 rejected
 export const INITIAL_PASS_SLIPS: PassSlip[] = [
+  {
+    pass_slip_id: 146,
+    slip_code: 'PS-2026-0146',
+    dormer_id: 18, // Aira Joy V. Mercado — Dorm B
+    reviewed_by: null,
+    departure_datetime: `${PASS_TOMORROW}T08:00`,
+    expected_return_datetime: `${PASS_TOMORROW}T18:30`,
+    actual_return_datetime: null,
+    destination: 'Balingasag, Misamis Oriental',
+    purpose: 'Weekend family visit and medical records pickup',
+    contact_during_leave: '0934-555-0141',
+    status: 'pending',
+    request_status: 'pending',
+    review_notes: '',
+    remarks: '',
+  },
   {
     pass_slip_id: 145,
     slip_code: 'PS-2026-0145',
-    dormer_id: 6, // Jana B. Dalag — Dorm B / B-114 (1st floor)
+    dormer_id: 6, // Jana B. Dalag — Dorm B
     reviewed_by: null,
     departure_datetime: `${PASS_TOMORROW}T07:30`,
     expected_return_datetime: `${PASS_TOMORROW}T19:00`,
@@ -908,7 +1456,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 144,
     slip_code: 'PS-2026-0144',
-    dormer_id: 14, // Sarah L. Lim — Dorm A / A-106 (1st floor)
+    dormer_id: 14, // Sarah L. Lim — Dorm A
     reviewed_by: 2,
     departure_datetime: `${PASS_TODAY}T10:00`,
     expected_return_datetime: `${PASS_TODAY}T19:30`,
@@ -924,7 +1472,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 143,
     slip_code: 'PS-2026-0143',
-    dormer_id: 15, // Hannah G. Tan — Dorm A / A-106 (1st floor)
+    dormer_id: 15, // Hannah G. Tan — Dorm A
     reviewed_by: 2,
     departure_datetime: `${PASS_YESTERDAY}T13:00`,
     expected_return_datetime: `${PASS_YESTERDAY}T18:00`,
@@ -940,7 +1488,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 142,
     slip_code: 'PS-2026-0142',
-    dormer_id: 1, // Juana M. Dela Cruz — Dorm A / A-104 (1st floor)
+    dormer_id: 1, // Juana M. Dela Cruz — Dorm A
     reviewed_by: null,
     departure_datetime: `${PASS_TODAY}T08:00`,
     expected_return_datetime: `${PASS_TODAY}T18:00`,
@@ -956,7 +1504,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 141,
     slip_code: 'PS-2026-0141',
-    dormer_id: 2, // Maria A. Santos — Dorm B / B-105 (1st floor)
+    dormer_id: 2, // Maria A. Santos — Dorm B
     reviewed_by: 1,
     departure_datetime: `${PASS_TODAY}T09:00`,
     expected_return_datetime: `${PASS_TODAY}T17:00`,
@@ -972,7 +1520,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 140,
     slip_code: 'PS-2026-0140',
-    dormer_id: 3, // Patricia S. Reyes — Dorm A / A-101 (1st floor)
+    dormer_id: 3, // Patricia S. Reyes — Dorm A
     reviewed_by: 2,
     departure_datetime: `${PASS_TODAY}T08:00`,
     expected_return_datetime: `${PASS_TODAY}T20:00`,
@@ -988,7 +1536,7 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 139,
     slip_code: 'PS-2026-0139',
-    dormer_id: 4, // Ana T. Gomez — Dorm A / A-101 (1st floor)
+    dormer_id: 4, // Ana T. Gomez — Dorm A
     reviewed_by: 1,
     departure_datetime: `${PASS_TWO_DAYS_AGO}T08:00`,
     expected_return_datetime: `${PASS_YESTERDAY}T19:00`,
@@ -1004,30 +1552,81 @@ export const INITIAL_PASS_SLIPS: PassSlip[] = [
   {
     pass_slip_id: 138,
     slip_code: 'PS-2026-0138',
-    dormer_id: 5, // Kyla S. Tan — Dorm C / C-102 (1st floor)
+    dormer_id: 5, // Kyla S. Tan — Dorm C
     reviewed_by: 2,
     departure_datetime: `${PASS_TODAY}T09:30`,
     expected_return_datetime: `${PASS_TODAY}T13:00`,
     actual_return_datetime: `${PASS_TODAY}T12:40`,
     destination: 'Naawan Public Market',
-    purpose: 'Academic errand and supplies',
+    purpose: 'Grocery and laundry pick-up',
     contact_during_leave: '0921-555-0105',
     status: 'returned',
     request_status: 'returned',
     review_notes: 'Returned on time and checked in at the front desk.',
     remarks: 'Returned on time.',
   },
+  {
+    pass_slip_id: 137,
+    slip_code: 'PS-2026-0137',
+    dormer_id: 19, // Rhea Mae C. Navarro — Dorm B
+    reviewed_by: 1,
+    departure_datetime: `${PASS_TOMORROW}T13:00`,
+    expected_return_datetime: `${PASS_TOMORROW}T19:00`,
+    actual_return_datetime: null,
+    destination: 'Iligan City',
+    purpose: 'Marketing capstone interview with local SME',
+    contact_during_leave: '0935-555-0142',
+    status: 'approved',
+    request_status: 'approved',
+    review_notes: 'Endorsed by adviser. Approved for afternoon fieldwork.',
+    remarks: 'Approved for afternoon fieldwork.',
+  },
+  {
+    pass_slip_id: 136,
+    slip_code: 'PS-2026-0136',
+    dormer_id: 22, // Tricia Anne D. Castillo — Dorm C
+    reviewed_by: 2,
+    departure_datetime: `${PASS_THREE_DAYS_AGO}T07:30`,
+    expected_return_datetime: `${PASS_THREE_DAYS_AGO}T17:30`,
+    actual_return_datetime: `${PASS_THREE_DAYS_AGO}T17:10`,
+    destination: 'Lugait Agricultural Supply',
+    purpose: 'Thesis soil sampling supplies purchase',
+    contact_during_leave: '0938-555-0145',
+    status: 'returned',
+    request_status: 'returned',
+    review_notes: 'Returned ahead of curfew and logged at desk.',
+    remarks: 'Returned ahead of curfew.',
+  },
+  {
+    pass_slip_id: 135,
+    slip_code: 'PS-2026-0135',
+    dormer_id: 21, // Shaira K. Pineda — Dorm C
+    reviewed_by: 1,
+    departure_datetime: `${PASS_TWO_DAYS_AGO}T18:00`,
+    expected_return_datetime: `${PASS_TWO_DAYS_AGO}T23:00`,
+    actual_return_datetime: null,
+    destination: 'Cagayan de Oro City',
+    purpose: 'Late evening social outing',
+    contact_during_leave: '0937-555-0144',
+    status: 'rejected',
+    request_status: 'rejected',
+    review_notes: 'Expected return exceeds dormitory curfew hours for non-emergency travel.',
+    remarks: 'Exceeds dormitory curfew hours.',
+  },
 ];
 
+// 15 renewal requests for 2nd Sem · AY 2026-27 (5 pending, 7 approved, 3 incomplete; Leah P. Cruz has NONE)
+// + 5 completed requests for 1st Sem · AY 2026-27
 export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
+  // 2nd Sem · AY 2026-27 (15 records)
   {
     renewal_id: 1,
-    dormer_id: 1, // Juana M. Dela Cruz — Dorm A / A-104 / Bed 01
+    dormer_id: 1, // Juana M. Dela Cruz — pending
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-26T09:15:00',
     status: 'pending',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_DelaCruz_2ndSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: '',
     reviewed_by: null,
@@ -1041,12 +1640,12 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 2,
-    dormer_id: 2, // Maria A. Santos — Dorm B / B-105 / Bed 01
+    dormer_id: 2, // Maria A. Santos — approved
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-24T10:30:00',
     status: 'approved',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_Santos_2ndSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: 'Good attendance standing and zero conduct issues.',
     reviewed_by: 1,
@@ -1060,7 +1659,7 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 3,
-    dormer_id: 4, // Ana T. Gomez — Dorm A / A-101 / Bed 02
+    dormer_id: 4, // Ana T. Gomez — incomplete
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-23T15:40:00',
     status: 'incomplete',
@@ -1078,12 +1677,12 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 4,
-    dormer_id: 3, // Patricia S. Reyes — Dorm A / A-101 / Bed 01
+    dormer_id: 3, // Patricia S. Reyes — pending
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-27T11:20:00',
     status: 'pending',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_Reyes_2ndSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: '',
     reviewed_by: null,
@@ -1097,12 +1696,12 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 5,
-    dormer_id: 5, // Kyla S. Tan — Dorm C / C-102 / Bed 01
+    dormer_id: 5, // Kyla S. Tan — approved
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-22T08:45:00',
     status: 'approved',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_TanK_2ndSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: 'All clearance items verified. Approved for 2nd Sem.',
     reviewed_by: 1,
@@ -1116,12 +1715,12 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 6,
-    dormer_id: 6, // Jana B. Dalag — Dorm B / B-114 / Bed 01
+    dormer_id: 6, // Jana B. Dalag — pending
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-28T13:10:00',
     status: 'pending',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_Dalag_2ndSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: '',
     reviewed_by: null,
@@ -1135,7 +1734,7 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 7,
-    dormer_id: 14, // Sarah L. Lim — Dorm A / A-106 / Bed 01
+    dormer_id: 14, // Sarah L. Lim — incomplete
     academic_term: '2nd Sem · AY 2026–27',
     submitted_at: '2026-11-21T16:50:00',
     status: 'incomplete',
@@ -1153,12 +1752,166 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
   },
   {
     renewal_id: 8,
-    dormer_id: 1, // Juana M. Dela Cruz — 1st Sem completed
+    dormer_id: 15, // Hannah G. Tan — incomplete
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-25T11:35:00',
+    status: 'incomplete',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_TanH_2ndSem.pdf',
+    dormitory_clearance_status: 'pending',
+    review_note: 'Resolve overdue pass slip return check and room clearance sign-off.',
+    reviewed_by: 2,
+    reviewed_at: '2026-11-27T15:00:00',
+    submission_date: '2026-11-25',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Resolve overdue pass slip return check and room clearance sign-off.',
+    review_date: '2026-11-27T15:00:00',
+    renewal_status: 'incomplete',
+  },
+  {
+    renewal_id: 9,
+    dormer_id: 16, // Joyce K. Yap — approved
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-20T09:10:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Yap_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: '100% attendance and clean dormitory clearance.',
+    reviewed_by: 1,
+    reviewed_at: '2026-11-22T11:45:00',
+    submission_date: '2026-11-20',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: '100% attendance and clean dormitory clearance.',
+    review_date: '2026-11-22T11:45:00',
+    renewal_status: 'approved',
+  },
+  {
+    renewal_id: 10,
+    dormer_id: 8, // Kristine Joy A. Bautista — approved
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-22T14:20:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Bautista_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: 'Consistent roll call attendance. Approved.',
+    reviewed_by: 2,
+    reviewed_at: '2026-11-24T13:15:00',
+    submission_date: '2026-11-22',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Consistent roll call attendance. Approved.',
+    review_date: '2026-11-24T13:15:00',
+    renewal_status: 'approved',
+  },
+  {
+    renewal_id: 11,
+    dormer_id: 11, // Angela Mae R. Soriano — approved
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-23T08:55:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Soriano_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: 'Clearance verified by House Parent.',
+    reviewed_by: 1,
+    reviewed_at: '2026-11-26T10:30:00',
+    submission_date: '2026-11-23',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Clearance verified by House Parent.',
+    review_date: '2026-11-26T10:30:00',
+    renewal_status: 'approved',
+  },
+  {
+    renewal_id: 12,
+    dormer_id: 18, // Aira Joy V. Mercado — pending
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-12-01T10:05:00',
+    status: 'pending',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Mercado_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: '',
+    reviewed_by: null,
+    reviewed_at: null,
+    submission_date: '2026-12-01',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: '',
+    review_date: null,
+    renewal_status: 'pending',
+  },
+  {
+    renewal_id: 13,
+    dormer_id: 19, // Rhea Mae C. Navarro — pending
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-12-02T14:45:00',
+    status: 'pending',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Navarro_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: '',
+    reviewed_by: null,
+    reviewed_at: null,
+    submission_date: '2026-12-02',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: '',
+    review_date: null,
+    renewal_status: 'pending',
+  },
+  {
+    renewal_id: 14,
+    dormer_id: 22, // Tricia Anne D. Castillo — approved
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-26T15:20:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Castillo_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: 'Requirements complete and cleared for Dorm C.',
+    reviewed_by: 1,
+    reviewed_at: '2026-11-28T09:40:00',
+    submission_date: '2026-11-26',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Requirements complete and cleared for Dorm C.',
+    review_date: '2026-11-28T09:40:00',
+    renewal_status: 'approved',
+  },
+  {
+    renewal_id: 15,
+    dormer_id: 23, // Jasmine F. Morales — approved
+    academic_term: '2nd Sem · AY 2026–27',
+    submitted_at: '2026-11-27T16:10:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Morales_2ndSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: 'Approved for continued residency in Dorm C.',
+    reviewed_by: 2,
+    reviewed_at: '2026-11-29T10:15:00',
+    submission_date: '2026-11-27',
+    renewal_period: '2nd Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Approved for continued residency in Dorm C.',
+    review_date: '2026-11-29T10:15:00',
+    renewal_status: 'approved',
+  },
+
+  // 1st Sem · AY 2026-27 (5 completed records)
+  {
+    renewal_id: 16,
+    dormer_id: 1, // Juana M. Dela Cruz
     academic_term: '1st Sem · AY 2026–27',
     submitted_at: '2026-07-18T09:15:00',
     status: 'approved',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_DelaCruz_1stSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: 'Approved for 1st Semester AY 2026–27.',
     reviewed_by: 1,
@@ -1171,13 +1924,13 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
     renewal_status: 'approved',
   },
   {
-    renewal_id: 9,
-    dormer_id: 2, // Maria A. Santos — 1st Sem completed
+    renewal_id: 17,
+    dormer_id: 2, // Maria A. Santos
     academic_term: '1st Sem · AY 2026–27',
     submitted_at: '2026-07-16T14:30:00',
     status: 'approved',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_Santos_1stSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: 'Cleared and approved for continued residency.',
     reviewed_by: 1,
@@ -1190,13 +1943,13 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
     renewal_status: 'approved',
   },
   {
-    renewal_id: 10,
-    dormer_id: 16, // Joyce K. Yap — 1st Sem completed
+    renewal_id: 18,
+    dormer_id: 16, // Joyce K. Yap
     academic_term: '1st Sem · AY 2026–27',
     submitted_at: '2026-07-15T11:05:00',
     status: 'approved',
     enrollment_certificate_status: 'verified',
-    enrollment_certificate_file: 'Enrollment certificate.pdf',
+    enrollment_certificate_file: 'Enrollment_Cert_Yap_1stSem.pdf',
     dormitory_clearance_status: 'verified',
     review_note: 'Completed 1st Semester renewal requirements.',
     reviewed_by: 2,
@@ -1208,12 +1961,63 @@ export const INITIAL_RENEWAL_REQUESTS: RenewalRequest[] = [
     review_date: '2026-07-17T15:45:00',
     renewal_status: 'approved',
   },
+  {
+    renewal_id: 19,
+    dormer_id: 17, // Leah P. Cruz — completed 1st Sem, ready to submit 2nd Sem
+    academic_term: '1st Sem · AY 2026–27',
+    submitted_at: '2026-07-14T10:00:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Cruz_1stSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: 'Approved for 1st Semester residency.',
+    reviewed_by: 1,
+    reviewed_at: '2026-07-16T09:30:00',
+    submission_date: '2026-07-14',
+    renewal_period: '1st Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: 'Approved for 1st Semester residency.',
+    review_date: '2026-07-16T09:30:00',
+    renewal_status: 'approved',
+  },
+  {
+    renewal_id: 20,
+    dormer_id: 14, // Sarah L. Lim
+    academic_term: '1st Sem · AY 2026–27',
+    submitted_at: '2026-07-19T13:20:00',
+    status: 'approved',
+    enrollment_certificate_status: 'verified',
+    enrollment_certificate_file: 'Enrollment_Cert_Lim_1stSem.pdf',
+    dormitory_clearance_status: 'verified',
+    review_note: '1st Semester clearance completed on time.',
+    reviewed_by: 2,
+    reviewed_at: '2026-07-21T16:10:00',
+    submission_date: '2026-07-19',
+    renewal_period: '1st Sem · AY 2026–27',
+    consent_confirmed: true,
+    assessment_notes: '1st Semester clearance completed on time.',
+    review_date: '2026-07-21T16:10:00',
+    renewal_status: 'approved',
+  },
 ];
 
+// 7 realistic monitoring / follow-up records linked to active residents
 export const INITIAL_MONITORING_RECORDS: MonitoringRecord[] = [
   {
+    monitoring_id: 7,
+    dormer_id: 15, // Hannah G. Tan
+    recorded_by: 2,
+    record_date: PASS_TODAY,
+    monitoring_type: 'Overdue Pass Slip Follow-up',
+    description: 'Contacted guardian regarding unlogged dental clinic pass slip return (PS-2026-0143).',
+    movement_type: 'followup',
+    movement_time: `${PASS_TODAY}T08:30`,
+    pass_slip_id: 143,
+    next_action: 'Confirm resident check-in before evening roll call',
+  },
+  {
     monitoring_id: 6,
-    dormer_id: 5,
+    dormer_id: 5, // Kyla S. Tan
     recorded_by: 2,
     record_date: PASS_TODAY,
     monitoring_type: 'Returned to dormitory',
@@ -1224,7 +2028,7 @@ export const INITIAL_MONITORING_RECORDS: MonitoringRecord[] = [
   },
   {
     monitoring_id: 5,
-    dormer_id: 14,
+    dormer_id: 14, // Sarah L. Lim
     recorded_by: 2,
     record_date: PASS_TODAY,
     monitoring_type: 'Departed on pass',
@@ -1235,7 +2039,7 @@ export const INITIAL_MONITORING_RECORDS: MonitoringRecord[] = [
   },
   {
     monitoring_id: 4,
-    dormer_id: 3,
+    dormer_id: 3, // Patricia S. Reyes
     recorded_by: 2,
     record_date: PASS_TODAY,
     monitoring_type: 'Departed on pass',
@@ -1246,7 +2050,7 @@ export const INITIAL_MONITORING_RECORDS: MonitoringRecord[] = [
   },
   {
     monitoring_id: 3,
-    dormer_id: 2,
+    dormer_id: 2, // Maria A. Santos
     recorded_by: 1,
     record_date: PASS_TODAY,
     monitoring_type: 'Front desk check-in',
@@ -1256,24 +2060,26 @@ export const INITIAL_MONITORING_RECORDS: MonitoringRecord[] = [
   },
   {
     monitoring_id: 2,
-    dormer_id: 1,
+    dormer_id: 1, // Juana M. Dela Cruz
     recorded_by: 1,
     record_date: PASS_YESTERDAY,
-    monitoring_type: 'Front desk check-in',
-    description: 'Evening check-in logged at Dormitory A desk.',
-    movement_type: 'checkin',
+    monitoring_type: 'Attendance Follow-up',
+    description: 'Called resident regarding consecutive roll call absences; parent notified of capstone schedule.',
+    movement_type: 'followup',
     movement_time: `${PASS_YESTERDAY}T20:15`,
+    next_action: 'Verify night attendance biometric scan tonight',
   },
   {
     monitoring_id: 1,
-    dormer_id: 4,
+    dormer_id: 4, // Ana T. Gomez
     recorded_by: 2,
     record_date: PASS_YESTERDAY,
     monitoring_type: 'Overdue Pass Slip',
-    description: 'Did not log return by 7:00 PM expected time. Follow-up needed.',
+    description: 'Did not log return by 7:00 PM expected time (PS-2026-0139). Follow-up needed.',
     movement_type: 'followup',
     movement_time: `${PASS_YESTERDAY}T19:30`,
     pass_slip_id: 139,
+    next_action: 'Meet with resident and parent upon return',
   },
 ];
 
@@ -1304,7 +2110,7 @@ export const INITIAL_NOTIFICATIONS: Notification[] = [
     audience: 'personnel',
     category: 'attendance',
     title: 'Consecutive Absence Alert',
-    message: 'Juana M. Dela Cruz and Ana T. Gomez reached 3+ consecutive absences in roll call.',
+    message: 'Juana M. Dela Cruz, Ana T. Gomez, and Hannah G. Tan reached 3+ consecutive absences.',
     created_at: '2026-12-02T21:15:00',
     is_read: false,
     target_route: '/admin/attendance',
@@ -1387,7 +2193,7 @@ export const INITIAL_NOTIFICATIONS: Notification[] = [
     user_id: 11,
     category: 'system',
     title: 'Dormer Account Active',
-    message: 'Welcome back, Leah! Your Dorm A (Room A-106) resident portal access is active.',
+    message: 'Welcome back, Leah! Your Dorm A (Room A-101) resident portal access is active.',
     created_at: '2026-11-28T19:40:00',
     is_read: true,
     target_route: '/dormer/pass-slips',
@@ -1400,5 +2206,5 @@ export const HISTORICAL_OCCUPANCY_TRENDS: OccupancyTrend[] = [
   { semester: '1st Sem 25-26', occupancyRate: 70 },
   { semester: '2nd Sem 25-26', occupancyRate: 74 },
   { semester: '1st Sem 26-27', occupancyRate: 78 },
-  { semester: '2nd Sem 26-27', occupancyRate: 80 },
+  { semester: '2nd Sem 26-27', occupancyRate: 52 },
 ];
