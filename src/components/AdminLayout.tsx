@@ -1,27 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
+  AlertCircle,
   ArrowRight,
   BarChart3,
   BedDouble,
   Bell,
+  CheckCircle2,
   ChevronDown,
   Clock,
+  Eye,
+  EyeOff,
   FileText,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
   PieChart,
   RefreshCw,
   Search,
-  Send,
   ShieldCheck,
   UserCheck,
   UserCog,
   Users,
+  X,
 } from 'lucide-react';
 import { useOap } from '../context/useOap';
+import NotificationPopover from './NotificationPopover';
 
 interface NavItem {
   to: string;
@@ -52,7 +57,16 @@ interface SearchResult {
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { dormers, rooms, passSlips, renewalRequests, absenceAlerts, logout } = useOap();
+  const {
+    currentUser,
+    dormers,
+    rooms,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    changePassword,
+    logout,
+  } = useOap();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -60,22 +74,60 @@ export default function AdminLayout() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  // My Profile modal + Change Password form state
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+
   const headerRef = useRef<HTMLElement>(null);
 
-  const pendingPassSlips = passSlips.filter((p) => p.request_status === 'pending').length;
-  const pendingRenewals = renewalRequests.filter((r) => r.renewal_status === 'pending').length;
-  const unreadCount =
-    (pendingPassSlips > 0 ? 1 : 0) +
-    (pendingRenewals > 0 ? 1 : 0) +
-    (absenceAlerts.length > 0 ? 1 : 0);
+  const staffName = currentUser?.full_name || 'Dormitory Personnel';
+  const staffInitials =
+    staffName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || 'DP';
+  const staffEmail = currentUser?.username || '—';
+  const staffRoleLabel =
+    currentUser?.role === 'administrator' ? 'Administrator' : 'Dormitory Personnel';
+  const staffDormitory = currentUser?.assigned_dormitory || 'All dorms';
+  const effectiveAccountStatus = currentUser?.status || currentUser?.account_status || 'active';
+  const staffStatusLabel =
+    effectiveAccountStatus === 'active'
+      ? 'Active'
+      : effectiveAccountStatus === 'pending_activation'
+      ? 'Pending invitation'
+      : 'Deactivated';
 
-  // Close popovers on Esc or outside click
+  const personnelNotifications = useMemo(
+    () =>
+      notifications
+        .filter((n) => n.audience === 'personnel')
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.notification_id - a.notification_id),
+    [notifications]
+  );
+
+  const unreadCount = useMemo(
+    () => personnelNotifications.filter((n) => !n.is_read).length,
+    [personnelNotifications]
+  );
+
+  // Close popovers & modals on Esc or outside click
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSearchOpen(false);
         setNotifOpen(false);
         setProfileOpen(false);
+        setProfileModalOpen(false);
       }
     };
     const onClickOutside = (e: MouseEvent) => {
@@ -128,6 +180,48 @@ export default function AdminLayout() {
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const openProfileModal = () => {
+    setProfileOpen(false);
+    setCurrentPasswordInput('');
+    setNewPasswordInput('');
+    setConfirmPasswordInput('');
+    setShowCurrentPassword(false);
+    setShowNewPassword(false);
+    setPasswordError(null);
+    setPasswordSuccess(null);
+    setProfileModalOpen(true);
+  };
+
+  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!currentPasswordInput) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (newPasswordInput.length < 8) {
+      setPasswordError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    const result = changePassword(currentPasswordInput, newPasswordInput);
+    if (!result.ok) {
+      setPasswordError(result.error || 'Could not update password.');
+      return;
+    }
+
+    setCurrentPasswordInput('');
+    setNewPasswordInput('');
+    setConfirmPasswordInput('');
+    setPasswordSuccess('Your password has been updated.');
   };
 
   const SidebarContent = (
@@ -338,99 +432,26 @@ export default function AdminLayout() {
                   setSearchOpen(false);
                 }}
                 aria-label="Notifications"
-                className="relative rounded-xl p-2 text-slate-600 hover:bg-white"
+                className="relative rounded-xl p-2 text-slate-600 hover:bg-white cursor-pointer"
               >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-12 z-40 w-80 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:w-96">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
-                      <span className="rounded-full bg-[#FFF8EB] border border-[#EFE6D2] px-2 py-0.5 text-[11px] font-medium text-[#152852]">
-                        {unreadCount} unread
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Stay on top of dormitory requests and alerts.
-                  </p>
-
-                  <p className="mt-4 mb-2 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Needs Your Attention
-                  </p>
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => handleGo('/admin/pass-slips')}
-                      className="flex w-full items-start gap-3 rounded-xl bg-[#FFF8EB]/80 p-3 text-left hover:bg-[#FFF8EB]"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#152852]/10 text-[#152852]">
-                        <Send className="h-4 w-4" />
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-xs font-semibold text-slate-900">
-                          {pendingPassSlips} pass slip request(s) pending
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          Residents are waiting for permission to leave.
-                        </p>
-                      </div>
-                      <ArrowRight className="mt-1 h-3.5 w-3.5 text-[#152852]" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleGo('/admin/renewals')}
-                      className="flex w-full items-start gap-3 rounded-xl bg-emerald-50/60 p-3 text-left hover:bg-emerald-50"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                        <RefreshCw className="h-4 w-4" />
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-xs font-semibold text-slate-900">
-                          {pendingRenewals} renewal request(s) pending
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          Review resident applications for the next term.
-                        </p>
-                      </div>
-                      <ArrowRight className="mt-1 h-3.5 w-3.5 text-[#152852]" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleGo('/admin/monitoring')}
-                      className="flex w-full items-start gap-3 rounded-xl bg-red-50/60 p-3 text-left hover:bg-red-50"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
-                        <AlertTriangle className="h-4 w-4" />
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-xs font-semibold text-slate-900">
-                          Resident attendance needs attention
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {absenceAlerts.length} resident(s) flagged for consecutive absences.
-                        </p>
-                      </div>
-                      <ArrowRight className="mt-1 h-3.5 w-3.5 text-[#152852]" />
-                    </button>
-                  </div>
-                </div>
+                <NotificationPopover
+                  notifications={personnelNotifications}
+                  unreadCount={unreadCount}
+                  onMarkAllRead={() => markAllNotificationsRead('personnel')}
+                  onSelectNotification={(notif) => {
+                    markNotificationRead(notif.notification_id);
+                    handleGo(notif.target_route);
+                  }}
+                />
               )}
             </div>
 
@@ -445,13 +466,13 @@ export default function AdminLayout() {
                   setNotifOpen(false);
                   setSearchOpen(false);
                 }}
-                className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-white"
+                className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-white cursor-pointer"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#152852] text-xs font-bold text-white">
-                  DP
+                  {staffInitials}
                 </span>
                 <span className="hidden text-xs font-semibold text-slate-700 sm:inline">
-                  Dormitory Personnel
+                  {staffName}
                 </span>
                 <ChevronDown className="h-4 w-4 text-slate-500" />
               </button>
@@ -459,12 +480,12 @@ export default function AdminLayout() {
               {profileOpen && (
                 <div className="absolute right-0 top-12 z-40 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
                   <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#152852] text-sm font-bold text-white">
-                      DP
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#152852] text-sm font-bold text-white">
+                      {staffInitials}
                     </span>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Dormitory Personnel</p>
-                      <p className="text-[11px] text-slate-500">MSU at Naawan</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{staffName}</p>
+                      <p className="truncate text-[11px] text-slate-500">{staffRoleLabel}</p>
                       <span className="mt-1 inline-block rounded-full bg-[#FFF8EB] border border-[#EFE6D2] px-2 py-0.5 text-[10px] font-semibold text-[#152852]">
                         Staff account
                       </span>
@@ -473,12 +494,12 @@ export default function AdminLayout() {
                   <div className="mt-2 space-y-1">
                     <button
                       type="button"
-                      onClick={() => handleGo('/admin/users')}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left hover:bg-slate-50"
+                      onClick={openProfileModal}
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left hover:bg-slate-50 cursor-pointer"
                     >
                       <div>
                         <p className="text-xs font-semibold text-slate-800">My profile</p>
-                        <p className="text-[11px] text-slate-500">View personnel information</p>
+                        <p className="text-[11px] text-slate-500">View account &amp; change password</p>
                       </div>
                       <ArrowRight className="h-3.5 w-3.5 text-[#152852]" />
                     </button>
@@ -503,6 +524,237 @@ export default function AdminLayout() {
           <span>Version 1.0.0</span>
         </footer>
       </div>
+
+      {/* My Profile Modal */}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-100 p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#152852] text-sm font-bold text-white">
+                  {staffInitials}
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-[#152852]">My Profile</h3>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Signed-in staff account details and password settings.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[75vh] space-y-5 overflow-y-auto p-5">
+              {/* Staff Account Info */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Full Name
+                  </span>
+                  <p className="mt-1 text-xs font-bold text-[#152852]">{staffName}</p>
+                </div>
+
+                <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    University Email
+                  </span>
+                  <p className="mt-1 truncate text-xs font-semibold text-slate-800">
+                    {staffEmail}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Role
+                  </span>
+                  <p className="mt-1 text-xs font-bold text-[#152852]">{staffRoleLabel}</p>
+                </div>
+
+                <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Assigned Dormitory
+                  </span>
+                  <p className="mt-1 text-xs font-semibold text-slate-800">{staffDormitory}</p>
+                </div>
+
+                <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      Account Status
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        effectiveAccountStatus === 'active'
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border border-slate-200 bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {staffStatusLabel}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Change Password Form */}
+              <form
+                onSubmit={handleChangePasswordSubmit}
+                noValidate
+                className="space-y-3 rounded-xl border border-slate-200/80 bg-[#F4F7FC]/70 p-4"
+              >
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-4 w-4 text-[#152852]" />
+                  <h4 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
+                    Change Password
+                  </h4>
+                </div>
+
+                {passwordError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                    <span>{passwordError}</span>
+                  </div>
+                )}
+
+                {passwordSuccess && (
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>{passwordSuccess}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="profile-current-password"
+                    className="block text-xs font-semibold text-[#152852]"
+                  >
+                    Current password
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      id="profile-current-password"
+                      type={showCurrentPassword ? 'text' : 'password'}
+                      value={currentPasswordInput}
+                      onChange={(e) => {
+                        setCurrentPasswordInput(e.target.value);
+                        if (passwordError) setPasswordError(null);
+                        if (passwordSuccess) setPasswordSuccess(null);
+                      }}
+                      placeholder="Enter current password"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-14 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#152852] hover:text-[#1e3a75] cursor-pointer"
+                    >
+                      {showCurrentPassword ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Show</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="profile-new-password"
+                      className="block text-xs font-semibold text-[#152852]"
+                    >
+                      New password
+                    </label>
+                    <div className="relative mt-1">
+                      <input
+                        id="profile-new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPasswordInput}
+                        onChange={(e) => {
+                          setNewPasswordInput(e.target.value);
+                          if (passwordError) setPasswordError(null);
+                          if (passwordSuccess) setPasswordSuccess(null);
+                        }}
+                        placeholder="Min. 8 characters"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-14 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#152852] hover:text-[#1e3a75] cursor-pointer"
+                      >
+                        {showNewPassword ? (
+                          <>
+                            <EyeOff className="h-3.5 w-3.5" />
+                            <span>Hide</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Show</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="profile-confirm-password"
+                      className="block text-xs font-semibold text-[#152852]"
+                    >
+                      Confirm new password
+                    </label>
+                    <input
+                      id="profile-confirm-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={confirmPasswordInput}
+                      onChange={(e) => {
+                        setConfirmPasswordInput(e.target.value);
+                        if (passwordError) setPasswordError(null);
+                        if (passwordSuccess) setPasswordSuccess(null);
+                      }}
+                      placeholder="Re-enter new password"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1e3a75] cursor-pointer"
+                  >
+                    Update password
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

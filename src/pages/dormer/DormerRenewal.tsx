@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   FileUp,
   Lock,
   RefreshCw,
@@ -43,6 +44,20 @@ function formatDateOnly(isoStr: string): string {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+function computeDaysLeftLabel(deadlineIso: string, status: 'open' | 'closed'): string {
+  if (status === 'closed') return 'Deadline passed';
+  const parts = deadlineIso.split('-').map(Number);
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return 'Open';
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const deadlineStart = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+  const diffDays = Math.ceil((deadlineStart - todayStart) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return 'Deadline passed';
+  if (diffDays === 0) return 'Closes today';
+  if (diffDays === 1) return '1 day left';
+  return `${diffDays} days left`;
 }
 
 function formatDateTime(isoStr?: string | null): string {
@@ -151,9 +166,15 @@ export default function DormerRenewal() {
     : currentUser?.username || 'Resident';
 
   const isPeriodOpen = renewalPeriod.status === 'open';
+  const formattedOpens = formatDateOnly(renewalPeriod.opens_date);
+  const formattedDeadline = formatDateOnly(renewalPeriod.deadline_date);
+  const daysLeftLabel = computeDaysLeftLabel(
+    renewalPeriod.deadline_date,
+    renewalPeriod.status
+  );
   const existingStatus = myActiveRenewal ? getEffectiveStatus(myActiveRenewal) : null;
-  const canSubmitOrResubmit =
-    isPeriodOpen && (!existingStatus || existingStatus === 'incomplete' || existingStatus === 'rejected');
+  const isApproved = existingStatus === 'approved';
+  const canSubmitOrResubmit = isPeriodOpen && !isApproved;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -176,7 +197,16 @@ export default function DormerRenewal() {
       setFormError('The renewal submission window is currently closed.');
       return;
     }
-    if (!certFileName.trim()) {
+    if (isApproved) {
+      setFormError('Your renewal for this term has been Approved.');
+      return;
+    }
+
+    const fileToSubmit =
+      certFileName.trim() ||
+      (existingStatus === 'pending' ? myActiveRenewal?.enrollment_certificate_file || '' : '');
+
+    if (!fileToSubmit) {
       setFormError('Please attach your current enrollment certificate.');
       return;
     }
@@ -188,7 +218,7 @@ export default function DormerRenewal() {
     const res = submitDormerRenewal({
       dormer_id: dormer.dormer_id,
       academic_term: renewalPeriod.academic_term,
-      enrollment_certificate_file: certFileName,
+      enrollment_certificate_file: fileToSubmit,
       confirmed,
     });
 
@@ -197,7 +227,12 @@ export default function DormerRenewal() {
       return;
     }
 
-    setSubmitMessage('Your renewal request has been submitted for Dormitory Personnel review.');
+    setSubmitMessage(
+      existingStatus === 'pending'
+        ? 'Your renewal request has been updated and sent for Dormitory Personnel review.'
+        : 'Your renewal request has been submitted for Dormitory Personnel review.'
+    );
+    setCertFileName('');
     setConfirmed(false);
     setViewMode('status');
   };
@@ -217,13 +252,18 @@ export default function DormerRenewal() {
         </div>
 
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-2xs ${
             isPeriodOpen
-              ? 'border border-emerald-200/70 bg-emerald-50 text-emerald-700'
-              : 'border border-slate-200 bg-slate-100 text-slate-600'
+              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border border-rose-200 bg-rose-50 text-rose-700'
           }`}
         >
-          {isPeriodOpen ? 'Renewal period open' : 'Renewal period closed'}
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          <span>
+            {isPeriodOpen
+              ? `Open · Deadline: ${formattedDeadline} (${daysLeftLabel})`
+              : 'Closed · Deadline passed'}
+          </span>
         </span>
       </div>
 
@@ -308,25 +348,43 @@ export default function DormerRenewal() {
                         Upload your Certificate of Registration (PDF, JPG, or PNG).
                       </p>
                     </div>
-                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer">
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>{certFileName ? 'Replace file' : 'Choose File'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={handleFileChange}
-                        disabled={!canSubmitOrResubmit}
-                        className="sr-only"
-                      />
-                    </label>
+                    {isApproved ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                        ✓ Submitted ·{' '}
+                        {myActiveRenewal?.enrollment_certificate_file ||
+                          'Enrollment certificate.pdf'}
+                      </span>
+                    ) : (
+                      <label
+                        className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs ${
+                          canSubmitOrResubmit
+                            ? 'hover:bg-slate-50 cursor-pointer'
+                            : 'opacity-50 cursor-not-allowed'
+                        }`}
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {certFileName || myActiveRenewal?.enrollment_certificate_file
+                            ? 'Replace file'
+                            : 'Choose File'}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={handleFileChange}
+                          disabled={!canSubmitOrResubmit}
+                          className="sr-only"
+                        />
+                      </label>
+                    )}
                   </div>
 
-                  {certFileName ? (
+                  {!isApproved && certFileName ? (
                     <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-700">
                       <FileUp className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{certFileName}</span>
                     </div>
-                  ) : myActiveRenewal?.enrollment_certificate_file ? (
+                  ) : !isApproved && myActiveRenewal?.enrollment_certificate_file ? (
                     <p className="mt-2 text-[11px] text-slate-500">
                       Previously submitted: {myActiveRenewal.enrollment_certificate_file}
                     </p>
@@ -351,10 +409,14 @@ export default function DormerRenewal() {
               </div>
 
               {/* Confirmation checkbox */}
-              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs text-slate-700 cursor-pointer">
+              <label
+                className={`flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs text-slate-700 ${
+                  canSubmitOrResubmit ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'
+                }`}
+              >
                 <input
                   type="checkbox"
-                  checked={confirmed}
+                  checked={isApproved ? true : confirmed}
                   disabled={!canSubmitOrResubmit}
                   onChange={(e) => {
                     setConfirmed(e.target.checked);
@@ -367,13 +429,15 @@ export default function DormerRenewal() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-4">
-              {existingStatus === 'pending' || existingStatus === 'approved' ? (
+              {isApproved ? (
+                <p className="text-xs font-medium text-emerald-700">
+                  Your renewal for this term has been Approved.
+                </p>
+              ) : existingStatus === 'pending' ? (
                 <p className="text-xs font-medium text-slate-500">
-                  A renewal request for this term is already{' '}
-                  <span className="font-bold text-[#152852]">
-                    {getStatusLabel(existingStatus)}
-                  </span>
-                  .
+                  Status:{' '}
+                  <span className="font-bold text-[#152852]">Pending review</span> · You can
+                  replace your file and update your submission.
                 </p>
               ) : (
                 <span />
@@ -384,7 +448,11 @@ export default function DormerRenewal() {
                 disabled={!canSubmitOrResubmit}
                 className="rounded-xl bg-[#152852] px-5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
-                {existingStatus === 'incomplete' ? 'Resubmit renewal' : 'Submit renewal'}
+                {existingStatus === 'pending'
+                  ? 'Update renewal'
+                  : existingStatus === 'incomplete'
+                  ? 'Resubmit renewal'
+                  : 'Submit renewal'}
               </button>
             </div>
           </form>
@@ -395,6 +463,28 @@ export default function DormerRenewal() {
             <p className="mt-0.5 text-xs text-slate-500">
               Complete these steps to renew your slot.
             </p>
+
+            {/* Live Renewal Window Summary */}
+            <div className="mt-4 space-y-2 rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] p-3.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Opens:</span>
+                <span className="font-semibold text-slate-800">{formattedOpens}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Deadline:</span>
+                <span className="font-bold text-[#152852]">{formattedDeadline}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-[#EFE6D2]/80 pt-2">
+                <span className="text-slate-500">Time remaining:</span>
+                <span
+                  className={`font-bold ${
+                    isPeriodOpen ? 'text-emerald-700' : 'text-rose-700'
+                  }`}
+                >
+                  {daysLeftLabel}
+                </span>
+              </div>
+            </div>
 
             <div className="mt-5 space-y-4">
               <div className="flex items-start gap-3">

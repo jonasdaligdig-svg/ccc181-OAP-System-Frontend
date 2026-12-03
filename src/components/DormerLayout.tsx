@@ -3,7 +3,6 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import {
   ArrowRight,
   Bell,
-  CheckCheck,
   ChevronDown,
   FileText,
   HelpCircle,
@@ -13,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useOap } from '../context/useOap';
+import NotificationPopover from './NotificationPopover';
 
 interface DormerNavItem {
   to: string;
@@ -41,18 +41,6 @@ function getDormShortName(buildingId?: number): string {
 function formatShortRoom(roomNumber?: string): string {
   if (!roomNumber) return '—';
   return roomNumber.replace(/^[A-Z]-/, '');
-}
-
-function formatNotifTimestamp(isoStr: string): string {
-  if (!isoStr) return '';
-  const parsed = new Date(isoStr);
-  if (Number.isNaN(parsed.getTime())) return isoStr;
-  return parsed.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 }
 
 export default function DormerLayout() {
@@ -121,16 +109,14 @@ export default function DormerLayout() {
 
   // Strict FR-21 privacy boundary: show ONLY the logged-in dormer's notifications
   const myNotifications = useMemo(() => {
-    if (!currentUser) return [];
-    const allowedUserIds = new Set<number>([currentUser.user_id]);
-    if (dormer?.user_id) allowedUserIds.add(dormer.user_id);
+    if (!currentUser || !dormer) return [];
     return notifications
-      .filter((n) => allowedUserIds.has(n.user_id))
-      .sort((a, b) => b.notification_id - a.notification_id);
+      .filter((n) => n.audience === 'dormer' && n.dormer_id === dormer.dormer_id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.notification_id - a.notification_id);
   }, [notifications, currentUser, dormer]);
 
   const unreadCount = useMemo(
-    () => myNotifications.filter((n) => !n.read_status).length,
+    () => myNotifications.filter((n) => !n.is_read).length,
     [myNotifications]
   );
 
@@ -293,59 +279,18 @@ export default function DormerLayout() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-12 z-40 w-80 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:w-96">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-[#152852]">Notifications</h3>
-                      <span className="rounded-full border border-[#EFE6D2] bg-[#FFF8EB] px-2 py-0.5 text-[11px] font-medium text-[#152852]">
-                        {unreadCount} unread
-                      </span>
-                    </div>
-                    {unreadCount > 0 && dormer && (
-                      <button
-                        type="button"
-                        onClick={() => markAllNotificationsRead(dormer.dormer_id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#152852] hover:underline cursor-pointer"
-                      >
-                        <CheckCheck className="h-3.5 w-3.5" />
-                        <span>Mark all read</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-                    {myNotifications.length > 0 ? (
-                      myNotifications.map((notif) => (
-                        <div
-                          key={notif.notification_id}
-                          className={`rounded-xl border p-3 text-xs transition ${
-                            notif.read_status
-                              ? 'border-slate-100 bg-slate-50/70 text-slate-600'
-                              : 'border-[#E2B743]/40 bg-[#FEF9EE] text-slate-800'
-                          }`}
-                        >
-                          <p className="font-medium leading-relaxed">{notif.message}</p>
-                          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
-                            <span>{formatNotifTimestamp(notif.date_created)}</span>
-                            {!notif.read_status && (
-                              <button
-                                type="button"
-                                onClick={() => markNotificationRead(notif.notification_id)}
-                                className="font-semibold text-[#152852] hover:underline cursor-pointer"
-                              >
-                                Mark as read
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
-                        No notifications yet.
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <NotificationPopover
+                  notifications={myNotifications}
+                  unreadCount={unreadCount}
+                  onMarkAllRead={() => {
+                    if (dormer) markAllNotificationsRead('dormer', dormer.dormer_id);
+                  }}
+                  onSelectNotification={(notif) => {
+                    markNotificationRead(notif.notification_id);
+                    setNotifOpen(false);
+                    navigate(notif.target_route);
+                  }}
+                />
               )}
             </div>
 

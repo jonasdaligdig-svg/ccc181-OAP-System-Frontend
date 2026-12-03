@@ -40,7 +40,9 @@ import type {
   AddDormerData,
   ApplicantChecklist,
   ApplicantDocument,
-  Notification,
+  NotificationAudience,
+  NotificationCategory,
+  NotificationItem,
 } from '../types/oap';
 import {
   INITIAL_APPLICANTS,
@@ -60,7 +62,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v15';
+const STORAGE_KEY = 'msun_oap_state_v16';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
@@ -69,6 +71,61 @@ const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
   deadline_date: '2026-12-18',
   status: 'open',
 };
+
+function getDormerDisplayName(dormer?: Dormer): string {
+  if (!dormer) return 'Resident';
+  return `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${dormer.last_name}`.trim();
+}
+
+function buildNotificationItem(
+  existing: NotificationItem[],
+  params: {
+    audience: NotificationAudience;
+    dormer_id?: number;
+    user_id?: number;
+    category: NotificationCategory;
+    title: string;
+    message: string;
+    target_route: string;
+    created_at?: string;
+    offsetIndex?: number;
+  }
+): NotificationItem {
+  const nextId =
+    Math.max(0, ...existing.map((n) => n.notification_id)) + 1 + (params.offsetIndex || 0);
+  const createdAt = params.created_at || new Date().toISOString().slice(0, 19);
+  return {
+    notification_id: nextId,
+    audience: params.audience,
+    ...(params.dormer_id !== undefined ? { dormer_id: params.dormer_id } : {}),
+    ...(params.user_id !== undefined ? { user_id: params.user_id } : {}),
+    category: params.category,
+    title: params.title,
+    message: params.message,
+    created_at: createdAt,
+    is_read: false,
+    target_route: params.target_route,
+    notification_type: params.category,
+    date_created: createdAt,
+    read_status: false,
+  };
+}
+
+function normalizeNotification(n: NotificationItem): NotificationItem {
+  const createdAt = n.created_at || n.date_created || new Date().toISOString().slice(0, 19);
+  const isRead = typeof n.is_read === 'boolean' ? n.is_read : Boolean(n.read_status);
+  return {
+    ...n,
+    audience: n.audience || 'dormer',
+    category: n.category || 'system',
+    title: n.title || 'Notification',
+    created_at: createdAt,
+    is_read: isRead,
+    read_status: isRead,
+    target_route:
+      n.target_route || (n.audience === 'personnel' ? '/admin/dashboard' : '/dormer/pass-slips'),
+  };
+}
 
 function mergeSeededUsers(savedUsers?: User[]): User[] {
   if (!savedUsers || savedUsers.length === 0) return INITIAL_USERS;
@@ -112,7 +169,9 @@ function loadInitialState(): OapState {
         renewalRequests: parsed.renewalRequests || INITIAL_RENEWAL_REQUESTS,
         renewalPeriod: parsed.renewalPeriod || DEFAULT_RENEWAL_PERIOD,
         monitoringRecords: parsed.monitoringRecords || INITIAL_MONITORING_RECORDS,
-        notifications: parsed.notifications || INITIAL_NOTIFICATIONS,
+        notifications: parsed.notifications
+          ? parsed.notifications.map(normalizeNotification)
+          : INITIAL_NOTIFICATIONS,
         currentUser: parsed.currentUser ?? null,
       };
     }
@@ -553,6 +612,17 @@ export function OapProvider({ children }: { children: ReactNode }) {
       ...prev,
       dormers: nextDormers,
       applicants: [newApplicant, ...prev.applicants],
+      notifications: [
+        buildNotificationItem(prev.notifications, {
+          audience: 'personnel',
+          category: 'application',
+          title: 'New Dormitory Application',
+          message: `${cleanFullName} (${applicationCode}) submitted a new dormitory application.`,
+          target_route: '/admin/applicants',
+          created_at: nowIso.slice(0, 19),
+        }),
+        ...prev.notifications,
+      ],
     }));
 
     return { success: true, applicationCode };
@@ -610,16 +680,17 @@ export function OapProvider({ children }: { children: ReactNode }) {
 
     let nextNotifications = state.notifications;
     if (notifyApplicant) {
-      const nextNotifId = Math.max(0, ...state.notifications.map((n) => n.notification_id)) + 1;
       const notifCode = applicant.application_code || `APP-${String(applicant.applicant_id).padStart(4, '0')}`;
-      const newNotification: Notification = {
-        notification_id: nextNotifId,
+      const newNotification = buildNotificationItem(state.notifications, {
+        audience: 'dormer',
+        dormer_id: applicant.dormer_id,
         user_id: dormer?.user_id || 0,
-        notification_type: `application_${decision}`,
+        category: 'application',
+        title: 'Application Status Updated',
         message: `Your dormitory application (${notifCode}) was ${decision.toUpperCase()}.${notes ? ` Decision note: ${notes}` : ''}`,
-        date_created: nowIso.slice(0, 19),
-        read_status: false,
-      };
+        target_route: '/dormer/pass-slips',
+        created_at: nowIso.slice(0, 19),
+      });
       nextNotifications = [newNotification, ...state.notifications];
     }
 
@@ -826,14 +897,15 @@ export function OapProvider({ children }: { children: ReactNode }) {
       );
 
       const noteMessage = notes ? ` Note: ${notes}` : '';
-      const newNotif: Notification = {
-        notification_id: Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1,
+      const newNotif = buildNotificationItem(prev.notifications, {
+        audience: 'dormer',
+        dormer_id: dormerId,
         user_id: dormer.user_id || 0,
-        notification_type: 'Room Assignment',
+        category: 'system',
+        title: 'Room Assignment Updated',
         message: `Assigned to ${room.room_number} (${bed.bed_number}).${noteMessage}`,
-        date_created: today,
-        read_status: false,
-      };
+        target_route: '/dormer/profile',
+      });
 
       return {
         ...prev,
@@ -1002,6 +1074,16 @@ export function OapProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       passSlips: [newSlip, ...prev.passSlips],
+      notifications: [
+        buildNotificationItem(prev.notifications, {
+          audience: 'personnel',
+          category: 'pass_slip',
+          title: 'New Pass Slip Request',
+          message: `${getDormerDisplayName(dormer)} requested leave permission (${slipCode}) to ${newSlip.destination}.`,
+          target_route: '/admin/pass-slips',
+        }),
+        ...prev.notifications,
+      ],
     }));
     return { ok: true };
   };
@@ -1056,6 +1138,16 @@ export function OapProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       passSlips: [newSlip, ...prev.passSlips],
+      notifications: [
+        buildNotificationItem(prev.notifications, {
+          audience: 'personnel',
+          category: 'pass_slip',
+          title: 'New Pass Slip Request',
+          message: `${getDormerDisplayName(dormer)} requested leave permission (${slipCode}) to ${destination}.`,
+          target_route: '/admin/pass-slips',
+        }),
+        ...prev.notifications,
+      ],
     }));
 
     return { ok: true, data: newSlip };
@@ -1119,6 +1211,19 @@ export function OapProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       passSlips: [newSlip, ...prev.passSlips],
+      notifications:
+        defaultStatus === 'pending'
+          ? [
+              buildNotificationItem(prev.notifications, {
+                audience: 'personnel',
+                category: 'pass_slip',
+                title: 'New Pass Slip Request',
+                message: `${getDormerDisplayName(dormer)} requested leave permission (${slipCode}) to ${destination}.`,
+                target_route: '/admin/pass-slips',
+              }),
+              ...prev.notifications,
+            ]
+          : prev.notifications,
     }));
 
     return { ok: true, data: newSlip };
@@ -1157,26 +1262,27 @@ export function OapProvider({ children }: { children: ReactNode }) {
     };
 
     setState((prev) => {
-      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-      const notifications = dormer?.user_id
-        ? [
-            {
-              notification_id: nextNotifId,
-              user_id: dormer.user_id,
-              notification_type: 'pass_slip_update',
-              message: `Pass Slip ${slipLabel} was ${nextStatus.toUpperCase()}${
-                cleanNotes ? `: ${cleanNotes}` : '.'
-              }`,
-              date_created: new Date().toISOString().slice(0, 19),
-              read_status: false,
-            },
-            ...prev.notifications,
-          ]
-        : prev.notifications;
+      const notifTitle =
+        nextStatus === 'approved'
+          ? 'Pass Slip Approved'
+          : nextStatus === 'rejected'
+          ? 'Pass Slip Rejected'
+          : 'Pass Slip Updated';
+      const newNotif = buildNotificationItem(prev.notifications, {
+        audience: 'dormer',
+        dormer_id: slip.dormer_id,
+        user_id: dormer?.user_id ?? 0,
+        category: 'pass_slip',
+        title: notifTitle,
+        message: `Pass Slip ${slipLabel} was ${nextStatus.toUpperCase()}${
+          cleanNotes ? `: ${cleanNotes}` : '.'
+        }`,
+        target_route: '/dormer/pass-slips',
+      });
 
       return {
         ...prev,
-        notifications,
+        notifications: [newNotif, ...prev.notifications],
         passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
       };
     });
@@ -1239,24 +1345,19 @@ export function OapProvider({ children }: { children: ReactNode }) {
     };
 
     setState((prev) => {
-      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-      const notifications = dormer?.user_id
-        ? [
-            {
-              notification_id: nextNotifId,
-              user_id: dormer.user_id,
-              notification_type: 'pass_slip_update',
-              message: `Pass Slip ${slipLabel} marked as RETURNED.`,
-              date_created: new Date().toISOString().slice(0, 19),
-              read_status: false,
-            },
-            ...prev.notifications,
-          ]
-        : prev.notifications;
+      const newNotif = buildNotificationItem(prev.notifications, {
+        audience: 'dormer',
+        dormer_id: slip.dormer_id,
+        user_id: dormer?.user_id ?? 0,
+        category: 'pass_slip',
+        title: 'Pass Slip Return Recorded',
+        message: `Pass Slip ${slipLabel} marked as RETURNED.`,
+        target_route: '/dormer/pass-slips',
+      });
 
       return {
         ...prev,
-        notifications,
+        notifications: [newNotif, ...prev.notifications],
         passSlips: prev.passSlips.map((p) => (p.pass_slip_id === passSlipId ? updatedSlip : p)),
       };
     });
@@ -1380,21 +1481,18 @@ export function OapProvider({ children }: { children: ReactNode }) {
                 }
               : p
           );
-          if (dormer.user_id) {
-            const nextNotifId =
-              Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-            updatedNotifications = [
-              {
-                notification_id: nextNotifId,
-                user_id: dormer.user_id,
-                notification_type: 'pass_slip_update',
-                message: `Pass Slip ${slipLabel} marked as RETURNED.`,
-                date_created: new Date().toISOString().slice(0, 19),
-                read_status: false,
-              },
-              ...prev.notifications,
-            ];
-          }
+          updatedNotifications = [
+            buildNotificationItem(prev.notifications, {
+              audience: 'dormer',
+              dormer_id: dormer.dormer_id,
+              user_id: dormer.user_id ?? 0,
+              category: 'pass_slip',
+              title: 'Pass Slip Return Recorded',
+              message: `Pass Slip ${slipLabel} marked as RETURNED.`,
+              target_route: '/dormer/pass-slips',
+            }),
+            ...prev.notifications,
+          ];
         }
       } else if (targetSlip && payload.movement_type === 'departed') {
         const currentStatus = targetSlip.status || targetSlip.request_status;
@@ -1508,10 +1606,22 @@ export function OapProvider({ children }: { children: ReactNode }) {
       review_date: null,
       renewal_status: 'pending',
     };
+    const dormer = state.dormers.find((d) => d.dormer_id === dormerId);
     setState((prev) => ({
       ...prev,
       dormers: prev.dormers.map((d) => (d.dormer_id === dormerId ? { ...d, ...profileUpdates } : d)),
       renewalRequests: [newReq, ...prev.renewalRequests],
+      notifications: [
+        buildNotificationItem(prev.notifications, {
+          audience: 'personnel',
+          category: 'renewal',
+          title: 'New Renewal Request',
+          message: `${getDormerDisplayName(dormer)} submitted a renewal request for ${renewalPeriod}.`,
+          target_route: '/admin/renewals',
+          created_at: nowIso.slice(0, 19),
+        }),
+        ...prev.notifications,
+      ],
     }));
     return { ok: true };
   };
@@ -1534,6 +1644,8 @@ export function OapProvider({ children }: { children: ReactNode }) {
       };
     }
 
+    const dormer = state.dormers.find((d) => d.dormer_id === payload.dormer_id);
+    const dormerName = getDormerDisplayName(dormer);
     const nowIso = new Date().toISOString();
     const existing = state.renewalRequests.find(
       (r) =>
@@ -1543,16 +1655,15 @@ export function OapProvider({ children }: { children: ReactNode }) {
 
     if (existing) {
       const currentStatus = existing.status || existing.renewal_status;
-      if (currentStatus === 'pending' || currentStatus === 'approved') {
+      if (currentStatus === 'approved') {
         return {
           ok: false,
-          error: `You already have ${
-            currentStatus === 'approved' ? 'an approved' : 'a pending'
-          } renewal request for ${payload.academic_term}.`,
+          error: 'Your renewal for this term has been Approved.',
         };
       }
 
-      // Resubmit incomplete (or rejected) request back to pending review
+      // Update pending or resubmit incomplete/rejected request back to pending review
+      const isUpdatingPending = currentStatus === 'pending';
       const updatedReq: RenewalRequest = {
         ...existing,
         academic_term: payload.academic_term,
@@ -1576,6 +1687,19 @@ export function OapProvider({ children }: { children: ReactNode }) {
         renewalRequests: prev.renewalRequests.map((r) =>
           r.renewal_id === existing.renewal_id ? updatedReq : r
         ),
+        notifications: [
+          buildNotificationItem(prev.notifications, {
+            audience: 'personnel',
+            category: 'renewal',
+            title: isUpdatingPending ? 'Renewal Request Updated' : 'New Renewal Request',
+            message: `${dormerName} ${
+              isUpdatingPending ? 'updated' : 'resubmitted'
+            } a renewal request for ${payload.academic_term}.`,
+            target_route: '/admin/renewals',
+            created_at: nowIso.slice(0, 19),
+          }),
+          ...prev.notifications,
+        ],
       }));
 
       return { ok: true, data: updatedReq };
@@ -1605,6 +1729,17 @@ export function OapProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       renewalRequests: [newReq, ...prev.renewalRequests],
+      notifications: [
+        buildNotificationItem(prev.notifications, {
+          audience: 'personnel',
+          category: 'renewal',
+          title: 'New Renewal Request',
+          message: `${dormerName} submitted a renewal request for ${payload.academic_term}.`,
+          target_route: '/admin/renewals',
+          created_at: nowIso.slice(0, 19),
+        }),
+        ...prev.notifications,
+      ],
     }));
 
     return { ok: true, data: newReq };
@@ -1619,17 +1754,23 @@ export function OapProvider({ children }: { children: ReactNode }) {
     const nowIso = new Date().toISOString().slice(0, 19);
 
     setState((prev) => {
-      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-      const notifications = dormer?.user_id
+      const notifications = req
         ? [
-            {
-              notification_id: nextNotifId,
-              user_id: dormer.user_id,
-              notification_type: 'renewal_update',
-              message: `Your renewal for ${req!.academic_term || req!.renewal_period} was ${status.toUpperCase()}.`,
-              date_created: nowIso,
-              read_status: false,
-            },
+            buildNotificationItem(prev.notifications, {
+              audience: 'dormer',
+              dormer_id: req.dormer_id,
+              user_id: dormer?.user_id ?? 0,
+              category: 'renewal',
+              title:
+                status === 'approved'
+                  ? 'Renewal Approved'
+                  : status === 'incomplete'
+                  ? 'Renewal Action Needed'
+                  : 'Renewal Update',
+              message: `Your renewal for ${req.academic_term || req.renewal_period} was ${status.toUpperCase()}.`,
+              target_route: '/dormer/renewal',
+              created_at: nowIso,
+            }),
             ...prev.notifications,
           ]
         : prev.notifications;
@@ -1716,27 +1857,30 @@ export function OapProvider({ children }: { children: ReactNode }) {
         ? 'MARKED INCOMPLETE'
         : 'REJECTED';
 
+    const notifTitle =
+      decision === 'approved'
+        ? 'Renewal Approved'
+        : decision === 'incomplete'
+        ? 'Renewal Action Needed'
+        : 'Renewal Update';
+
     setState((prev) => {
-      const nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-      const notifications = dormer?.user_id
-        ? [
-            {
-              notification_id: nextNotifId,
-              user_id: dormer.user_id,
-              notification_type: 'renewal_update',
-              message: `Your dormitory renewal for ${req.academic_term || req.renewal_period} was ${statusText}${
-                finalNote ? `: ${finalNote}` : '.'
-              }`,
-              date_created: nowIso,
-              read_status: false,
-            },
-            ...prev.notifications,
-          ]
-        : prev.notifications;
+      const newNotif = buildNotificationItem(prev.notifications, {
+        audience: 'dormer',
+        dormer_id: req.dormer_id,
+        user_id: dormer?.user_id ?? 0,
+        category: 'renewal',
+        title: notifTitle,
+        message: `Your dormitory renewal for ${req.academic_term || req.renewal_period} was ${statusText}${
+          finalNote ? `: ${finalNote}` : '.'
+        }`,
+        target_route: '/dormer/renewal',
+        created_at: nowIso,
+      });
 
       return {
         ...prev,
-        notifications,
+        notifications: [newNotif, ...prev.notifications],
         renewalRequests: prev.renewalRequests.map((r) =>
           r.renewal_id === renewalId ? updatedRequest : r
         ),
@@ -1785,21 +1929,19 @@ export function OapProvider({ children }: { children: ReactNode }) {
         : `Reminder: Your ${term} dormitory renewal is pending completion or review.`;
 
     setState((prev) => {
-      let nextNotifId = Math.max(0, ...prev.notifications.map((n) => n.notification_id)) + 1;
-      const newNotifications: Notification[] = [];
-      uniqueTargetIds.forEach((dormerId) => {
+      const newNotifications: NotificationItem[] = uniqueTargetIds.map((dormerId, index) => {
         const dormer = prev.dormers.find((d) => d.dormer_id === dormerId);
-        if (dormer?.user_id) {
-          newNotifications.push({
-            notification_id: nextNotifId,
-            user_id: dormer.user_id,
-            notification_type: 'renewal_reminder',
-            message: reminderMessage,
-            date_created: nowIso,
-            read_status: false,
-          });
-          nextNotifId += 1;
-        }
+        return buildNotificationItem(prev.notifications, {
+          audience: 'dormer',
+          dormer_id: dormerId,
+          user_id: dormer?.user_id ?? 0,
+          category: 'renewal',
+          title: 'Renewal Deadline Reminder',
+          message: reminderMessage,
+          target_route: '/dormer/renewal',
+          created_at: nowIso,
+          offsetIndex: index,
+        });
       });
 
       return {
@@ -1887,30 +2029,21 @@ export function OapProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) =>
-        n.notification_id === notificationId ? { ...n, read_status: true } : n
+        n.notification_id === notificationId ? { ...n, is_read: true, read_status: true } : n
       ),
     }));
   };
 
-  const markAllNotificationsRead = (dormerId: number) => {
-    const dormer = state.dormers.find((d) => d.dormer_id === dormerId);
-    const matchingUserIds = new Set<number>();
-    if (dormer?.user_id) matchingUserIds.add(dormer.user_id);
-    if (dormer?.email) {
-      const matchedUser = state.users.find(
-        (u) => u.username.toLowerCase() === dormer.email.toLowerCase()
-      );
-      if (matchedUser) matchingUserIds.add(matchedUser.user_id);
-    }
-    if (state.currentUser && dormer && dormer.user_id === state.currentUser.user_id) {
-      matchingUserIds.add(state.currentUser.user_id);
-    }
-
+  const markAllNotificationsRead = (audience: NotificationAudience, dormerId?: number) => {
     setState((prev) => ({
       ...prev,
-      notifications: prev.notifications.map((n) =>
-        matchingUserIds.has(n.user_id) ? { ...n, read_status: true } : n
-      ),
+      notifications: prev.notifications.map((n) => {
+        const matchesAudience =
+          audience === 'personnel'
+            ? n.audience === 'personnel'
+            : n.audience === 'dormer' && (dormerId === undefined || n.dormer_id === dormerId);
+        return matchesAudience ? { ...n, is_read: true, read_status: true } : n;
+      }),
     }));
   };
 
@@ -2103,6 +2236,42 @@ export function OapProvider({ children }: { children: ReactNode }) {
     return { success: true, tempPassword };
   };
 
+  const changePassword = (
+    currentPassword: string,
+    newPassword: string
+  ): ActionResult<User> => {
+    const activeUser = state.currentUser;
+    if (!activeUser) {
+      return { ok: false, error: 'Please sign in first to update your password.' };
+    }
+    const existing =
+      state.users.find((u) => u.user_id === activeUser.user_id) || activeUser;
+
+    if (!currentPassword) {
+      return { ok: false, error: 'Current password is required.' };
+    }
+    if (existing.password_hash !== currentPassword) {
+      return { ok: false, error: 'Current password is incorrect.' };
+    }
+    if (newPassword.length < 8) {
+      return { ok: false, error: 'New password must be at least 8 characters long.' };
+    }
+
+    const updatedUser: User = {
+      ...existing,
+      password_hash: newPassword,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.user_id === updatedUser.user_id ? updatedUser : u)),
+      currentUser:
+        prev.currentUser?.user_id === updatedUser.user_id ? updatedUser : prev.currentUser,
+    }));
+
+    return { ok: true, user: updatedUser };
+  };
+
   const value = {
     ...state,
     absenceAlerts,
@@ -2141,6 +2310,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
     updateUserAccount,
     toggleUserStatus,
     resetUserPassword,
+    changePassword,
     markNotificationRead,
     markAllNotificationsRead,
     resetDemoData,
