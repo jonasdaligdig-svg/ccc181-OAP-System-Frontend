@@ -62,7 +62,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v16';
+const STORAGE_KEY = 'msun_oap_state_v17';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
