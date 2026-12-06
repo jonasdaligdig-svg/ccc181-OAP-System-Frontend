@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  Pencil,
   Users,
   X,
   XCircle,
@@ -33,7 +34,7 @@ export default function ReviewApplication() {
   const { id } = useParams<{ id: string }>();
   const applicantId = Number(id);
 
-  const { applicants, dormers, occupancyStats, reviewApplicant } = useOap();
+  const { applicants, dormers, occupancyStats, reviewApplicant, updateApplicantDistance } = useOap();
 
   // Find applicant and linked dormer
   const applicant = applicants.find((a) => a.applicant_id === applicantId);
@@ -65,6 +66,12 @@ export default function ReviewApplication() {
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState('');
   const [rejectNotify, setRejectNotify] = useState(true);
+
+  // Inline distance verification state
+  const [editingDistance, setEditingDistance] = useState(false);
+  const [distanceInput, setDistanceInput] = useState('');
+  const [distanceError, setDistanceError] = useState('');
+  const [distanceSaved, setDistanceSaved] = useState(false);
 
   // Computed values
   const studentFullName = dormer
@@ -157,7 +164,14 @@ export default function ReviewApplication() {
     );
   }
 
-  // Attached documents (COR + optional Proof of Scholarship)
+  // Attached documents (1x1 ID picture, COR, optional Proof of Scholarship, Parent / Guardian Signature)
+  const idPictureDocument: ApplicantDocument | undefined = applicant?.documents?.find(
+    (d) =>
+      d.title.toLowerCase().includes('1×1') ||
+      d.title.toLowerCase().includes('1x1') ||
+      d.title.toLowerCase().includes('id picture')
+  );
+
   const corDocument: ApplicantDocument = applicant?.documents?.find(
     (d) =>
       d.title.toLowerCase().includes('certificate of registration') ||
@@ -174,15 +188,59 @@ export default function ReviewApplication() {
   const isScholarApplicant =
     applicant?.is_scholar === true || applicant?.scholarship_status === true;
 
-  const scholarshipDocument: ApplicantDocument = applicant?.documents?.find((d) =>
-    d.title.toLowerCase().includes('scholarship')
-  ) || {
-    id: `doc-scholar-${applicantId}`,
-    title: 'Proof of Scholarship',
-    file_type: 'PDF',
-    submitted_at: corDocument.submitted_at,
-    file_name: 'Proof_of_Scholarship_2026.pdf',
-  };
+  const scholarshipDocument: ApplicantDocument | undefined =
+    applicant?.documents?.find((d) => d.title.toLowerCase().includes('scholarship')) ||
+    (isScholarApplicant
+      ? {
+          id: `doc-scholar-${applicantId}`,
+          title: 'Proof of Scholarship',
+          file_type: 'PDF',
+          submitted_at: corDocument.submitted_at,
+          file_name: 'Proof_of_Scholarship_2026.pdf',
+        }
+      : undefined);
+
+  const signatureDocument: ApplicantDocument | undefined =
+    applicant?.documents?.find((d) => d.title.toLowerCase().includes('signature')) ||
+    (applicant?.parent_guardian_signature_file
+      ? {
+          id: `doc-signature-${applicantId}`,
+          title: 'Parent / Guardian Signature',
+          file_type: 'IMAGE',
+          submitted_at: corDocument.submitted_at,
+          file_name: applicant.parent_guardian_signature_file,
+        }
+      : undefined);
+
+  const supportingDocuments: Array<{
+    key: string;
+    label: string;
+    doc?: ApplicantDocument;
+    emptyText: string;
+  }> = [
+    {
+      key: 'id-picture',
+      label: 'Recent 1×1 ID Picture',
+      doc: idPictureDocument,
+      emptyText: 'Not provided',
+    },
+    {
+      key: 'cor',
+      label: 'Certificate of Registration (COR)',
+      doc: corDocument,
+      emptyText: 'Not provided',
+    },
+    ...(isScholarApplicant || scholarshipDocument
+      ? [
+          {
+            key: 'scholarship',
+            label: 'Proof of Scholarship',
+            doc: scholarshipDocument,
+            emptyText: 'Not provided',
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="space-y-6">
@@ -251,22 +309,59 @@ export default function ReviewApplication() {
             </div>
           </section>
 
-          {/* 01 Student Details */}
+          {/* 01 Personal Information */}
           <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
             <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
-              01 Student Details
+              01 Personal Information
             </h3>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Full Name</p>
-                <p className="mt-1 font-bold text-slate-900">{studentFullName}</p>
+                <p className="font-semibold text-slate-500">First Name</p>
+                <p className="mt-1 font-bold text-slate-900">
+                  {applicant.first_name || dormer?.first_name || '—'}
+                </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Student ID</p>
-                <p className="mt-1 font-mono font-bold text-slate-900">
-                  {dormer?.student_number || '—'}
+                <p className="font-semibold text-slate-500">Middle Name</p>
+                <p className="mt-1 font-bold text-slate-900">
+                  {applicant.middle_name || dormer?.middle_name || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Family Name</p>
+                <p className="mt-1 font-bold text-slate-900">
+                  {applicant.family_name || dormer?.last_name || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Nickname</p>
+                <p className="mt-1 font-medium text-slate-800">{applicant.nickname || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Sex</p>
+                <p className="mt-1 font-medium text-slate-800">{applicant.sex || 'Female'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Age / Birthdate</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.age || applicant.birthdate
+                    ? `${applicant.age ? `${applicant.age} yrs` : '—'} · ${
+                        applicant.birthdate || '—'
+                      }`
+                    : '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Social Media Account</p>
+                <p className="mt-1 font-medium text-slate-800 truncate">
+                  {applicant.social_media_account || '—'}
                 </p>
               </div>
 
@@ -278,32 +373,160 @@ export default function ReviewApplication() {
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Mobile Number</p>
+                <p className="font-semibold text-slate-500">Contact Number</p>
                 <p className="mt-1 font-medium text-slate-800">
                   {dormer?.contact_number || applicant.emergency_contact_number || '—'}
                 </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Course / Program</p>
-                <p className="mt-1 font-bold text-slate-900">
-                  {dormer?.course || '—'}
+                <p className="font-semibold text-slate-500">House / Lot No.</p>
+                <p className="mt-1 font-medium text-slate-800">{applicant.house_lot_no || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Street</p>
+                <p className="mt-1 font-medium text-slate-800">{applicant.street || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Barangay / Town</p>
+                <p className="mt-1 font-medium text-slate-800">{applicant.barangay_town || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3 sm:col-span-2 lg:col-span-2">
+                <p className="font-semibold text-slate-500">Home Address (City / Province)</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.city_province ||
+                    applicant.home_address ||
+                    applicant.address ||
+                    dormer?.address ||
+                    '—'}
                 </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Year Level</p>
-                <p className="mt-1 font-bold text-slate-900">
-                  {dormer?.year_level || '—'}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-slate-500">Distance from MSU at Naawan</p>
+                  {!editingDistance && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const currentKm =
+                          typeof applicant.distance_km === 'number' &&
+                          !Number.isNaN(applicant.distance_km)
+                            ? applicant.distance_km
+                            : 0;
+                        setDistanceInput(String(currentKm));
+                        setDistanceError('');
+                        setDistanceSaved(false);
+                        setEditingDistance(true);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#152852] hover:underline cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit km</span>
+                    </button>
+                  )}
+                </div>
+
+                {!editingDistance ? (
+                  <div className="mt-1 flex items-center gap-2">
+                    <p className="font-bold text-[#152852]">
+                      {typeof applicant.distance_km === 'number' &&
+                      !Number.isNaN(applicant.distance_km)
+                        ? applicant.distance_km
+                        : 0}{' '}
+                      km
+                    </p>
+                    {distanceSaved && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        <Check className="h-2.5 w-2.5" />
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-1.5 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0}
+                        max={2000}
+                        value={distanceInput}
+                        onChange={(e) => {
+                          setDistanceInput(e.target.value);
+                          if (distanceError) setDistanceError('');
+                        }}
+                        aria-label="Distance from MSU at Naawan in km"
+                        className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#152852] focus:border-[#152852] focus:outline-none"
+                      />
+                      <span className="text-xs font-medium text-slate-500">km</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = Number(distanceInput);
+                          if (
+                            !distanceInput.trim() ||
+                            Number.isNaN(parsed) ||
+                            parsed < 0 ||
+                            parsed > 2000
+                          ) {
+                            setDistanceError('Enter 0–2000 km.');
+                            return;
+                          }
+                          const res = updateApplicantDistance(applicant.applicant_id, parsed);
+                          if (!res.ok) {
+                            setDistanceError(res.error || 'Could not update distance.');
+                            return;
+                          }
+                          setEditingDistance(false);
+                          setDistanceError('');
+                          setDistanceSaved(true);
+                        }}
+                        className="rounded-lg bg-[#152852] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1e3a75] cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingDistance(false);
+                          setDistanceError('');
+                        }}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    {distanceError && (
+                      <p className="text-[11px] font-medium text-rose-600">{distanceError}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
                 <p className="font-semibold text-slate-500">Scholar Status</p>
                 <p className="mt-1 font-semibold text-slate-900">
-                  {applicant.is_scholar || applicant.scholarship_status
-                    ? 'Yes — Scholar'
-                    : 'No — Non-scholar'}
+                  {isScholarApplicant ? 'Scholarship Grant' : 'Paying (Non-scholar)'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Course / Program</p>
+                <p className="mt-1 font-bold text-slate-900">{dormer?.course || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Year Level</p>
+                <p className="mt-1 font-bold text-slate-900">{dormer?.year_level || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Student ID</p>
+                <p className="mt-1 font-mono font-bold text-slate-900">
+                  {dormer?.student_number || '—'}
                 </p>
               </div>
 
@@ -335,119 +558,199 @@ export default function ReviewApplication() {
             </div>
           </section>
 
-          {/* 02 Emergency Contact */}
+          {/* 02 Family Information */}
           <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
             <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
-              02 Emergency Contact
+              02 Family Information
             </h3>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Contact Person</p>
+                <p className="font-semibold text-slate-500">Father&apos;s Name</p>
+                <p className="mt-1 font-bold text-slate-900">{applicant.father_name || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Mother&apos;s Name</p>
+                <p className="mt-1 font-bold text-slate-900">{applicant.mother_name || '—'}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Address of Parents</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.parents_address || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact Number</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.parents_contact_number || '—'}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* 03 Emergency Contacts */}
+          <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
+              03 Emergency Contacts
+            </h3>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact 1 &middot; Name</p>
                 <p className="mt-1 font-bold text-slate-900">
                   {applicant.emergency_contact_name || dormer?.emergency_contact_name || '—'}
                 </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Relationship</p>
-                <p className="mt-1 font-bold text-slate-900">
-                  {applicant.emergency_contact_relationship || dormer?.emergency_contact_relationship || '—'}
+                <p className="font-semibold text-slate-500">Contact 1 &middot; Address</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.emergency_contact_address ||
+                    applicant.home_address ||
+                    applicant.address ||
+                    dormer?.address ||
+                    '—'}
                 </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Mobile Number</p>
+                <p className="font-semibold text-slate-500">Contact 1 &middot; Phone</p>
                 <p className="mt-1 font-medium text-slate-800">
                   {applicant.emergency_contact_number || dormer?.emergency_contact_number || '—'}
                 </p>
               </div>
 
               <div className="rounded-xl bg-[#FFF8EB] p-3">
-                <p className="font-semibold text-slate-500">Home Address</p>
+                <p className="font-semibold text-slate-500">Contact 1 &middot; Relationship</p>
+                <p className="mt-1 font-bold text-slate-900">
+                  {applicant.emergency_contact_relationship ||
+                    dormer?.emergency_contact_relationship ||
+                    '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact 2 &middot; Name</p>
+                <p className="mt-1 font-bold text-slate-900">
+                  {applicant.emergency_contact_2_name || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact 2 &middot; Address</p>
                 <p className="mt-1 font-medium text-slate-800">
-                  {applicant.home_address || applicant.address || dormer?.address || '—'}
+                  {applicant.emergency_contact_2_address || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact 2 &middot; Phone</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.emergency_contact_2_number || '—'}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Contact 2 &middot; Relationship</p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {applicant.emergency_contact_2_relationship || '—'}
                 </p>
               </div>
             </div>
           </section>
 
-          {/* 03 Attached Document */}
+          {/* 04 Supporting Documents */}
           <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
             <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
-              03 Attached Document
+              04 Supporting Documents
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              Certificate of Registration (COR) submitted for dormitory application.
+              Uploaded student identification, enrollment registration, and scholarship files.
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFF8EB] p-3.5 transition hover:bg-[#FFF8EB]/80">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#152852]/10 text-[#152852]">
-                  <FileText className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-900">{corDocument.title}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {corDocument.file_type} &bull; Submitted {corDocument.submitted_at}
-                  </p>
-                </div>
-              </div>
+            <div className="mt-4 space-y-2.5">
+              {supportingDocuments.map((entry) => (
+                <div
+                  key={entry.key}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFF8EB] p-3.5 transition hover:bg-[#FFF8EB]/80"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#152852]/10 text-[#152852]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">{entry.label}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {entry.doc
+                          ? `${entry.doc.file_name} · ${entry.doc.file_type} · Submitted ${entry.doc.submitted_at}`
+                          : entry.emptyText}
+                      </p>
+                    </div>
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedDoc(corDocument)}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 hover:text-[#1e3a75] cursor-pointer"
-              >
-                View document
-              </button>
+                  {entry.doc ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDoc(entry.doc!)}
+                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 hover:text-[#1e3a75] cursor-pointer"
+                    >
+                      View document
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-medium text-slate-400">—</span>
+                  )}
+                </div>
+              ))}
             </div>
           </section>
 
-          {/* 04 Proof of Scholarship (Conditional) */}
-          {isScholarApplicant && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
-                04 Proof of Scholarship
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Document confirming current scholarship status.
-              </p>
+          {/* 05 Parent / Guardian Consent */}
+          <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
+              05 Parent / Guardian Consent
+            </h3>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFF8EB] p-3.5 transition hover:bg-[#FFF8EB]/80">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2B743]/50 bg-[#E2B743]/15 text-[#152852]">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">
-                      {scholarshipDocument.title}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {scholarshipDocument.file_type} &bull; Submitted{' '}
-                      {scholarshipDocument.submitted_at}
-                    </p>
-                  </div>
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#FFF8EB] p-3">
+                  <p className="font-semibold text-slate-500">Name of Parent / Guardian</p>
+                  <p className="mt-1 font-bold text-slate-900">
+                    {applicant.parent_guardian_name || '—'}
+                  </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedDoc(scholarshipDocument)}
-                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 hover:text-[#1e3a75] cursor-pointer"
-                >
-                  View document
-                </button>
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FFF8EB] p-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-500">Parent / Guardian Signature</p>
+                    <p className="mt-1 truncate font-medium text-slate-800">
+                      {signatureDocument ? signatureDocument.file_name : '—'}
+                    </p>
+                  </div>
+                  {signatureDocument && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDoc(signatureDocument)}
+                      className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      View document
+                    </button>
+                  )}
+                </div>
               </div>
-            </section>
-          )}
 
-          {/* Compact Confirmation Consent Note */}
-          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-xs text-slate-600 shadow-2xs">
-            <span className="font-bold text-emerald-600">✓</span>
-            <span>
-              Applicant confirmed information accuracy and consented to its use for dormitory application.
-            </span>
-          </div>
+              <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                <span className="font-bold text-emerald-600">✓</span>
+                <span>
+                  {applicant.consent_confirmed === false
+                    ? 'Consent confirmation pending.'
+                    : 'Applicant and parent/guardian consent & dormitory rules pledge confirmed.'}
+                </span>
+              </div>
+            </div>
+          </section>
         </div>
 
         {/* Right Column: 2 stacked cards */}

@@ -62,7 +62,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v17';
+const STORAGE_KEY = 'msun_oap_state_v18';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
@@ -162,7 +162,15 @@ function loadInitialState(): OapState {
         beds: parsed.beds || INITIAL_BEDS,
         dormers: parsed.dormers || INITIAL_DORMERS,
         credentials: parsed.credentials || INITIAL_ATTENDANCE_CREDENTIALS,
-        applicants: parsed.applicants || INITIAL_APPLICANTS,
+        applicants: parsed.applicants
+          ? parsed.applicants.map((a) => ({
+              ...a,
+              distance_km:
+                typeof a.distance_km === 'number' && !Number.isNaN(a.distance_km)
+                  ? a.distance_km
+                  : 0,
+            }))
+          : INITIAL_APPLICANTS,
         roomAssignments: parsed.roomAssignments || INITIAL_ROOM_ASSIGNMENTS,
         attendanceRecords: parsed.attendanceRecords || INITIAL_ATTENDANCE_RECORDS,
         passSlips: parsed.passSlips || INITIAL_PASS_SLIPS,
@@ -419,6 +427,12 @@ export function OapProvider({ children }: { children: ReactNode }) {
       scholarship_status: Boolean(formData.scholarship_status),
       home_address: formData.address.trim(),
       address: formData.address.trim(),
+      distance_km:
+        typeof formData.distance_km === 'number' &&
+        !Number.isNaN(formData.distance_km) &&
+        formData.distance_km >= 0
+          ? Math.round(formData.distance_km)
+          : 0,
       emergency_contact_name: formData.emergency_contact_name?.trim() || '',
       emergency_contact_relationship: formData.emergency_contact_relationship?.trim() || '',
       emergency_contact_number: formData.emergency_contact_number?.trim() || '',
@@ -456,9 +470,20 @@ export function OapProvider({ children }: { children: ReactNode }) {
     payload: SubmitPublicApplicationPayload
   ): SubmitPublicApplicationResult => {
     const cleanNum = payload.studentNumber.trim();
-    const cleanFullName = payload.fullName.trim();
-    if (!cleanNum || !cleanFullName) {
-      return { success: false, error: 'Full name and Student ID are required.' };
+    const firstName = payload.firstName.trim();
+    const middleName = payload.middleName?.trim() || '';
+    const lastName = payload.familyName.trim();
+    const cleanFullName = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
+    if (!cleanNum || !firstName || !lastName) {
+      return { success: false, error: 'First name, Family name, and Student ID are required.' };
+    }
+    if (
+      typeof payload.distance_km !== 'number' ||
+      Number.isNaN(payload.distance_km) ||
+      payload.distance_km < 0
+    ) {
+      return { success: false, error: 'Distance from MSU at Naawan (km) is required.' };
     }
 
     const matchingDormer = state.dormers.find(
@@ -478,17 +503,15 @@ export function OapProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const nameParts = cleanFullName.split(/\s+/).filter(Boolean);
-    let firstName = nameParts[0] || cleanFullName;
-    let middleName = '';
-    let lastName = '';
-    if (nameParts.length === 2) {
-      lastName = nameParts[1];
-    } else if (nameParts.length >= 3) {
-      firstName = nameParts[0];
-      lastName = nameParts[nameParts.length - 1];
-      middleName = nameParts.slice(1, -1).join(' ');
-    }
+    const composedAddress =
+      [
+        payload.houseLotNo?.trim(),
+        payload.street?.trim(),
+        payload.barangayTown?.trim(),
+        payload.cityProvince.trim(),
+      ]
+        .filter(Boolean)
+        .join(', ') || payload.cityProvince.trim();
 
     let targetDormerId: number;
     let nextDormers: Dormer[];
@@ -505,7 +528,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
               course: payload.course.trim(),
               year_level: payload.yearLevel,
               contact_number: payload.contactNumber.trim(),
-              address: payload.homeAddress.trim(),
+              address: composedAddress,
               emergency_contact_name: payload.emergencyContactName.trim(),
               emergency_contact_relationship: payload.emergencyContactRelationship.trim(),
               emergency_contact_number: payload.emergencyContactNumber.trim(),
@@ -525,7 +548,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
         course: payload.course.trim(),
         year_level: payload.yearLevel,
         contact_number: payload.contactNumber.trim(),
-        address: payload.homeAddress.trim(),
+        address: composedAddress,
         emergency_contact_name: payload.emergencyContactName.trim(),
         emergency_contact_relationship: payload.emergencyContactRelationship.trim(),
         emergency_contact_number: payload.emergencyContactNumber.trim(),
@@ -562,6 +585,13 @@ export function OapProvider({ children }: { children: ReactNode }) {
 
     const documents: ApplicantDocument[] = [
       {
+        id: `doc-${newApplicantId}-id-pic`,
+        title: 'Recent 1×1 ID Picture',
+        file_type: getDocExtension(payload.idPictureFile.name, payload.idPictureFile.type),
+        submitted_at: submittedDisplay,
+        file_name: payload.idPictureFile.name,
+      },
+      {
         id: `doc-${newApplicantId}-cor`,
         title: 'Certificate of Registration (COR)',
         file_type: getDocExtension(payload.corFile.name, payload.corFile.type),
@@ -580,6 +610,17 @@ export function OapProvider({ children }: { children: ReactNode }) {
       });
     }
 
+    documents.push({
+      id: `doc-${newApplicantId}-signature`,
+      title: 'Parent / Guardian Signature',
+      file_type: getDocExtension(
+        payload.parentGuardianSignatureFile.name,
+        payload.parentGuardianSignatureFile.type
+      ),
+      submitted_at: submittedDisplay,
+      file_name: payload.parentGuardianSignatureFile.name,
+    });
+
     const newApplicant: Applicant = {
       applicant_id: newApplicantId,
       dormer_id: targetDormerId,
@@ -590,11 +631,35 @@ export function OapProvider({ children }: { children: ReactNode }) {
       application_status: 'pending',
       is_scholar: Boolean(payload.isScholar),
       scholarship_status: Boolean(payload.isScholar),
-      home_address: payload.homeAddress.trim(),
-      address: payload.homeAddress.trim(),
+      first_name: firstName,
+      middle_name: middleName,
+      family_name: lastName,
+      nickname: payload.nickname?.trim() || '',
+      sex: payload.sex || 'Female',
+      age: payload.age?.trim() || '',
+      birthdate: payload.birthdate || '',
+      social_media_account: payload.socialMediaAccount?.trim() || '',
+      house_lot_no: payload.houseLotNo?.trim() || '',
+      street: payload.street?.trim() || '',
+      barangay_town: payload.barangayTown?.trim() || '',
+      city_province: payload.cityProvince.trim(),
+      home_address: composedAddress,
+      address: composedAddress,
+      distance_km: Math.round(payload.distance_km),
+      father_name: payload.fatherName?.trim() || '',
+      mother_name: payload.motherName?.trim() || '',
+      parents_address: payload.parentsAddress?.trim() || '',
+      parents_contact_number: payload.parentsContactNumber?.trim() || '',
       emergency_contact_name: payload.emergencyContactName.trim(),
+      emergency_contact_address: payload.emergencyContactAddress.trim(),
       emergency_contact_relationship: payload.emergencyContactRelationship.trim(),
       emergency_contact_number: payload.emergencyContactNumber.trim(),
+      emergency_contact_2_name: payload.emergencyContact2Name?.trim() || '',
+      emergency_contact_2_address: payload.emergencyContact2Address?.trim() || '',
+      emergency_contact_2_relationship: payload.emergencyContact2Relationship?.trim() || '',
+      emergency_contact_2_number: payload.emergencyContact2Number?.trim() || '',
+      parent_guardian_name: payload.parentGuardianName.trim(),
+      parent_guardian_signature_file: payload.parentGuardianSignatureFile.name,
       consent_confirmed: Boolean(payload.consentConfirmed),
       decision_notes: '',
       evaluation_notes: '',
@@ -699,6 +764,38 @@ export function OapProvider({ children }: { children: ReactNode }) {
       dormers: nextDormers,
       notifications: nextNotifications,
       applicants: prev.applicants.map((a) => (a.applicant_id === applicantId ? updatedApplicant : a)),
+    }));
+
+    return { ok: true, applicant: updatedApplicant };
+  };
+
+  const updateApplicantDistance = (
+    applicantId: number,
+    distanceKm: number
+  ): ActionResult<Applicant> => {
+    const existing = state.applicants.find((a) => a.applicant_id === applicantId);
+    if (!existing) {
+      return { ok: false, error: 'Applicant not found.' };
+    }
+    if (
+      typeof distanceKm !== 'number' ||
+      Number.isNaN(distanceKm) ||
+      distanceKm < 0 ||
+      distanceKm > 2000
+    ) {
+      return { ok: false, error: 'Please enter a valid road distance between 0 and 2000 km.' };
+    }
+
+    const updatedApplicant: Applicant = {
+      ...existing,
+      distance_km: Math.round(distanceKm),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      applicants: prev.applicants.map((a) =>
+        a.applicant_id === applicantId ? updatedApplicant : a
+      ),
     }));
 
     return { ok: true, applicant: updatedApplicant };
@@ -2285,6 +2382,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
     submitPublicApplication,
     evaluateApplicant,
     reviewApplicant,
+    updateApplicantDistance,
     addRoom,
     updateRoom,
     assignResidentToBed,
