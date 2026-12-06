@@ -74,6 +74,10 @@ export default function ApplicantManagement() {
         | 'rejected';
       const submittedFormatted = formatSubmittedDate(app.submitted_at || app.application_date);
       const isScholar = Boolean(app.is_scholar === true || app.scholarship_status === true);
+      const distanceKm =
+        typeof app.distance_km === 'number' && !Number.isNaN(app.distance_km)
+          ? app.distance_km
+          : 0;
 
       return {
         ...app,
@@ -85,6 +89,7 @@ export default function ApplicantManagement() {
         appStatus,
         submittedFormatted,
         isScholar,
+        distanceKm,
       };
     });
   }, [applicants, dormers]);
@@ -129,6 +134,9 @@ export default function ApplicantManagement() {
     return [...filtered].sort((a, b) => {
       if (a.isScholar !== b.isScholar) {
         return a.isScholar ? -1 : 1;
+      }
+      if (b.distanceKm !== a.distanceKm) {
+        return b.distanceKm - a.distanceKm;
       }
       const dateA = a.submitted_at || a.application_date || '';
       const dateB = b.submitted_at || b.application_date || '';
@@ -241,7 +249,7 @@ export default function ApplicantManagement() {
               }`}
             >
               <Award className="h-3.5 w-3.5" />
-              <span>Scholars First</span>
+              <span>Prioritize: Scholars + Distance (km)</span>
             </button>
           </div>
         </div>
@@ -296,6 +304,9 @@ export default function ApplicantManagement() {
                                   Scholar
                                 </span>
                               )}
+                              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                {applicant.distanceKm} km
+                              </span>
                             </div>
                             <p className="font-mono text-[10px] text-slate-400">
                               ID: {applicant.studentNumber}

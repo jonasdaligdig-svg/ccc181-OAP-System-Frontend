@@ -105,6 +105,7 @@ export interface Dormer {
   year_level: string;
   contact_number: string;
   address: string;
+  distance_km?: number;
   emergency_contact_name: string;
   emergency_contact_relationship: string;
   emergency_contact_number: string;
@@ -141,9 +142,42 @@ export interface Applicant {
   status?: "pending" | "approved" | "waitlisted" | "rejected";
   is_scholar?: boolean;
   home_address?: string;
+  distance_km: number;
+
+  // 01 Personal Information (Official Application Form)
+  first_name?: string;
+  middle_name?: string;
+  family_name?: string;
+  nickname?: string;
+  sex?: string;
+  age?: string;
+  birthdate?: string;
+  social_media_account?: string;
+  house_lot_no?: string;
+  street?: string;
+  barangay_town?: string;
+  city_province?: string;
+
+  // 02 Family Information
+  father_name?: string;
+  mother_name?: string;
+  parents_address?: string;
+  parents_contact_number?: string;
+
+  // 03 Emergency Contacts
   emergency_contact_name?: string;
+  emergency_contact_address?: string;
   emergency_contact_relationship?: string;
   emergency_contact_number?: string;
+  emergency_contact_2_name?: string;
+  emergency_contact_2_address?: string;
+  emergency_contact_2_relationship?: string;
+  emergency_contact_2_number?: string;
+
+  // 05 Parent / Guardian Consent
+  parent_guardian_name?: string;
+  parent_guardian_signature_file?: string;
+
   decision_notes?: string;
   reviewed_at?: string | null;
   checklist?: ApplicantChecklist;
@@ -393,6 +427,7 @@ export interface SubmitApplicationData {
   year_level: string;
   contact_number: string;
   address: string;
+  distance_km?: number;
   emergency_contact_name: string;
   emergency_contact_relationship: string;
   emergency_contact_number: string;
@@ -406,19 +441,51 @@ export interface PublicUploadFileInfo {
 }
 
 export interface SubmitPublicApplicationPayload {
-  fullName: string;
-  studentNumber: string;
+  // 01 Personal Information
+  firstName: string;
+  middleName?: string;
+  familyName: string;
+  nickname?: string;
+  sex: string;
+  age?: string;
+  birthdate?: string;
+  socialMediaAccount?: string;
   email: string;
   contactNumber: string;
+  houseLotNo?: string;
+  street?: string;
+  barangayTown?: string;
+  cityProvince: string;
+  isScholar: boolean;
   course: string;
   yearLevel: string;
-  isScholar: boolean;
+  studentNumber: string;
+  distance_km: number;
+
+  // 02 Family Information
+  fatherName?: string;
+  motherName?: string;
+  parentsAddress?: string;
+  parentsContactNumber?: string;
+
+  // 03 Emergency Contacts
   emergencyContactName: string;
-  emergencyContactRelationship: string;
+  emergencyContactAddress: string;
   emergencyContactNumber: string;
-  homeAddress: string;
+  emergencyContactRelationship: string;
+  emergencyContact2Name?: string;
+  emergencyContact2Address?: string;
+  emergencyContact2Number?: string;
+  emergencyContact2Relationship?: string;
+
+  // 04 Supporting Documents
+  idPictureFile: PublicUploadFileInfo;
   corFile: PublicUploadFileInfo;
   scholarshipFile?: PublicUploadFileInfo | null;
+
+  // 05 Parent / Guardian Consent
+  parentGuardianName: string;
+  parentGuardianSignatureFile: PublicUploadFileInfo;
   consentConfirmed: boolean;
 }
 
@@ -513,6 +580,7 @@ export interface OapContextValue extends OapState {
     notifyApplicant?: boolean,
     checklist?: ApplicantChecklist
   ) => ActionResult<Applicant>;
+  updateApplicantDistance: (applicantId: number, distanceKm: number) => ActionResult<Applicant>;
   addRoom: (payload: AddRoomPayload) => ActionResult<Room>;
   updateRoom: (roomId: number, payload: UpdateRoomPayload) => ActionResult<Room>;
   assignResidentToBed: (
