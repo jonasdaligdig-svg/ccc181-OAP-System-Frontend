@@ -80,7 +80,6 @@ export default function PublicApply() {
   const [middleName, setMiddleName] = useState('');
   const [familyName, setFamilyName] = useState('');
   const [nickname, setNickname] = useState('');
-  const [sex, setSex] = useState<'Female' | 'Male'>('Female');
   const [age, setAge] = useState('');
   const [birthdate, setBirthdate] = useState('');
   const [socialMediaAccount, setSocialMediaAccount] = useState('');
@@ -265,7 +264,7 @@ export default function PublicApply() {
       middleName,
       familyName,
       nickname,
-      sex,
+      sex: 'Female',
       age,
       birthdate,
       socialMediaAccount,
@@ -448,15 +447,13 @@ export default function PublicApply() {
                   <label htmlFor="sex" className="block text-xs font-semibold text-[#152852]">
                     Sex
                   </label>
-                  <select
+                  <input
                     id="sex"
-                    value={sex}
-                    onChange={(e) => setSex(e.target.value as 'Female' | 'Male')}
-                    className={`${inputBaseClass} ${getFieldBorder()}`}
-                  >
-                    <option value="Female">Female</option>
-                    <option value="Male">Male</option>
-                  </select>
+                    type="text"
+                    value="Female"
+                    readOnly
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#FFF8EB]/70 px-3.5 py-2.5 text-sm font-semibold text-[#152852] cursor-default focus:outline-none"
+                  />
                 </div>
 
                 <div>

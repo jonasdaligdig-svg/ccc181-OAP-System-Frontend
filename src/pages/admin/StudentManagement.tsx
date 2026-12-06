@@ -1210,6 +1210,87 @@ export default function StudentManagement() {
                 </p>
                 <p className="text-slate-600">{viewingDormer.emergency_contact_number || 'N/A'}</p>
               </div>
+
+              {/* Extended Personal Details */}
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Personal Details</p>
+                <div className="mt-1 space-y-0.5 text-slate-700">
+                  <p>
+                    <span className="text-slate-500">Nickname:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.nickname || '—'}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-slate-500">Birthdate:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.birthdate || '—'}
+                    </span>
+                  </p>
+                  <p className="truncate">
+                    <span className="text-slate-500">Social media:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.social_media_account || '—'}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Family Information */}
+              <div className="rounded-xl bg-[#FFF8EB] p-3">
+                <p className="font-semibold text-slate-500">Family Information</p>
+                <div className="mt-1 space-y-0.5 text-slate-700">
+                  <p>
+                    <span className="text-slate-500">Father&apos;s name:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.father_name || '—'}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-slate-500">Mother&apos;s name:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.mother_name || '—'}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-slate-500">Parents&apos; address &amp; contact:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {viewingDormer.parents_address || viewingDormer.parents_contact_number
+                        ? `${viewingDormer.parents_address || '—'} · ${
+                            viewingDormer.parents_contact_number || '—'
+                          }`
+                        : '—'}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Secondary Emergency Contact */}
+              <div className="rounded-xl bg-[#FFF8EB] p-3 sm:col-span-2">
+                <p className="font-semibold text-slate-500">Secondary Emergency Contact</p>
+                {viewingDormer.emergency_contact_2_name ||
+                viewingDormer.emergency_contact_2_number ||
+                viewingDormer.emergency_contact_2_relationship ? (
+                  <div className="mt-1 space-y-0.5 text-slate-700">
+                    <p className="font-bold text-slate-900">
+                      {viewingDormer.emergency_contact_2_name || '—'}{' '}
+                      {viewingDormer.emergency_contact_2_relationship && (
+                        <span className="font-normal text-slate-500">
+                          ({viewingDormer.emergency_contact_2_relationship})
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-slate-600">
+                      {viewingDormer.emergency_contact_2_number || '—'}
+                      {viewingDormer.emergency_contact_2_address
+                        ? ` · ${viewingDormer.emergency_contact_2_address}`
+                        : ''}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1 font-medium text-slate-500">—</p>
+                )}
+              </div>
             </div>
 
             {/* Recent Attendance Records */}

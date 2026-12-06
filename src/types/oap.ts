@@ -110,6 +110,22 @@ export interface Dormer {
   emergency_contact_relationship: string;
   emergency_contact_number: string;
   status?: 'Active Resident' | 'On Leave' | 'Pending Assignment' | string;
+
+  // Extended fields synced from official application form
+  nickname?: string;
+  sex?: string;
+  age?: string;
+  birthdate?: string;
+  social_media_account?: string;
+  father_name?: string;
+  mother_name?: string;
+  parents_address?: string;
+  parents_contact_number?: string;
+  emergency_contact_address?: string;
+  emergency_contact_2_name?: string;
+  emergency_contact_2_address?: string;
+  emergency_contact_2_relationship?: string;
+  emergency_contact_2_number?: string;
 }
 
 export interface AttendanceCredential {
