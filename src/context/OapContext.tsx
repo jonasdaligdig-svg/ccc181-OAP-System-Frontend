@@ -62,7 +62,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v18';
+const STORAGE_KEY = 'msun_oap_state_v20';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
@@ -529,9 +529,24 @@ export function OapProvider({ children }: { children: ReactNode }) {
               year_level: payload.yearLevel,
               contact_number: payload.contactNumber.trim(),
               address: composedAddress,
+              nickname: payload.nickname?.trim() || '',
+              sex: payload.sex || 'Female',
+              age: payload.age?.trim() || '',
+              birthdate: payload.birthdate || '',
+              social_media_account: payload.socialMediaAccount?.trim() || '',
+              father_name: payload.fatherName?.trim() || '',
+              mother_name: payload.motherName?.trim() || '',
+              parents_address: payload.parentsAddress?.trim() || '',
+              parents_contact_number: payload.parentsContactNumber?.trim() || '',
               emergency_contact_name: payload.emergencyContactName.trim(),
+              emergency_contact_address: payload.emergencyContactAddress.trim(),
               emergency_contact_relationship: payload.emergencyContactRelationship.trim(),
               emergency_contact_number: payload.emergencyContactNumber.trim(),
+              emergency_contact_2_name: payload.emergencyContact2Name?.trim() || '',
+              emergency_contact_2_address: payload.emergencyContact2Address?.trim() || '',
+              emergency_contact_2_relationship:
+                payload.emergencyContact2Relationship?.trim() || '',
+              emergency_contact_2_number: payload.emergencyContact2Number?.trim() || '',
             }
           : d
       );
@@ -549,9 +564,23 @@ export function OapProvider({ children }: { children: ReactNode }) {
         year_level: payload.yearLevel,
         contact_number: payload.contactNumber.trim(),
         address: composedAddress,
+        nickname: payload.nickname?.trim() || '',
+        sex: payload.sex || 'Female',
+        age: payload.age?.trim() || '',
+        birthdate: payload.birthdate || '',
+        social_media_account: payload.socialMediaAccount?.trim() || '',
+        father_name: payload.fatherName?.trim() || '',
+        mother_name: payload.motherName?.trim() || '',
+        parents_address: payload.parentsAddress?.trim() || '',
+        parents_contact_number: payload.parentsContactNumber?.trim() || '',
         emergency_contact_name: payload.emergencyContactName.trim(),
+        emergency_contact_address: payload.emergencyContactAddress.trim(),
         emergency_contact_relationship: payload.emergencyContactRelationship.trim(),
         emergency_contact_number: payload.emergencyContactNumber.trim(),
+        emergency_contact_2_name: payload.emergencyContact2Name?.trim() || '',
+        emergency_contact_2_address: payload.emergencyContact2Address?.trim() || '',
+        emergency_contact_2_relationship: payload.emergencyContact2Relationship?.trim() || '',
+        emergency_contact_2_number: payload.emergencyContact2Number?.trim() || '',
         status: 'Pending Assignment',
       };
       nextDormers = [...state.dormers, newDormer];
@@ -735,11 +764,37 @@ export function OapProvider({ children }: { children: ReactNode }) {
         const hasActiveAssignment = state.roomAssignments.some(
           (r) => r.dormer_id === dormer.dormer_id && r.assignment_status === 'active'
         );
-        if (!hasActiveAssignment) {
-          nextDormers = state.dormers.map((d) =>
-            d.dormer_id === dormer.dormer_id ? { ...d, status: 'Pending Assignment' } : d
-          );
-        }
+        nextDormers = state.dormers.map((d) =>
+          d.dormer_id === dormer.dormer_id
+            ? {
+                ...d,
+                ...(!hasActiveAssignment ? { status: 'Pending Assignment' } : {}),
+                nickname: d.nickname || applicant.nickname || '',
+                sex: d.sex || applicant.sex || 'Female',
+                age: d.age || applicant.age || '',
+                birthdate: d.birthdate || applicant.birthdate || '',
+                social_media_account:
+                  d.social_media_account || applicant.social_media_account || '',
+                father_name: d.father_name || applicant.father_name || '',
+                mother_name: d.mother_name || applicant.mother_name || '',
+                parents_address: d.parents_address || applicant.parents_address || '',
+                parents_contact_number:
+                  d.parents_contact_number || applicant.parents_contact_number || '',
+                emergency_contact_address:
+                  d.emergency_contact_address || applicant.emergency_contact_address || '',
+                emergency_contact_2_name:
+                  d.emergency_contact_2_name || applicant.emergency_contact_2_name || '',
+                emergency_contact_2_address:
+                  d.emergency_contact_2_address || applicant.emergency_contact_2_address || '',
+                emergency_contact_2_relationship:
+                  d.emergency_contact_2_relationship ||
+                  applicant.emergency_contact_2_relationship ||
+                  '',
+                emergency_contact_2_number:
+                  d.emergency_contact_2_number || applicant.emergency_contact_2_number || '',
+              }
+            : d
+        );
       }
     }
 

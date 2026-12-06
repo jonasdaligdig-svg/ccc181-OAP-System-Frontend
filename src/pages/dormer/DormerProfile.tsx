@@ -48,11 +48,25 @@ export default function DormerProfile() {
 
   const [mobileNumber, setMobileNumber] = useState(dormer?.contact_number || '');
   const [homeAddress, setHomeAddress] = useState(dormer?.address || '');
+  const [nickname, setNickname] = useState(dormer?.nickname || '');
+  const [socialMediaAccount, setSocialMediaAccount] = useState(
+    dormer?.social_media_account || ''
+  );
   const [emergencyName, setEmergencyName] = useState(dormer?.emergency_contact_name || '');
   const [emergencyRelationship, setEmergencyRelationship] = useState(
     dormer?.emergency_contact_relationship || ''
   );
   const [emergencyNumber, setEmergencyNumber] = useState(dormer?.emergency_contact_number || '');
+  const [emergency2Name, setEmergency2Name] = useState(dormer?.emergency_contact_2_name || '');
+  const [emergency2Relationship, setEmergency2Relationship] = useState(
+    dormer?.emergency_contact_2_relationship || ''
+  );
+  const [emergency2Number, setEmergency2Number] = useState(
+    dormer?.emergency_contact_2_number || ''
+  );
+  const [emergency2Address, setEmergency2Address] = useState(
+    dormer?.emergency_contact_2_address || ''
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -75,9 +89,15 @@ export default function DormerProfile() {
   const handleReset = () => {
     setMobileNumber(dormer.contact_number || '');
     setHomeAddress(dormer.address || '');
+    setNickname(dormer.nickname || '');
+    setSocialMediaAccount(dormer.social_media_account || '');
     setEmergencyName(dormer.emergency_contact_name || '');
     setEmergencyRelationship(dormer.emergency_contact_relationship || '');
     setEmergencyNumber(dormer.emergency_contact_number || '');
+    setEmergency2Name(dormer.emergency_contact_2_name || '');
+    setEmergency2Relationship(dormer.emergency_contact_2_relationship || '');
+    setEmergency2Number(dormer.emergency_contact_2_number || '');
+    setEmergency2Address(dormer.emergency_contact_2_address || '');
     setFormError(null);
     setSaveSuccess(false);
   };
@@ -111,9 +131,15 @@ export default function DormerProfile() {
     const res = updateDormer(dormer.dormer_id, {
       contact_number: mobileNumber.trim(),
       address: homeAddress.trim(),
+      nickname: nickname.trim(),
+      social_media_account: socialMediaAccount.trim(),
       emergency_contact_name: emergencyName.trim(),
       emergency_contact_relationship: emergencyRelationship.trim(),
       emergency_contact_number: emergencyNumber.trim(),
+      emergency_contact_2_name: emergency2Name.trim(),
+      emergency_contact_2_relationship: emergency2Relationship.trim(),
+      emergency_contact_2_number: emergency2Number.trim(),
+      emergency_contact_2_address: emergency2Address.trim(),
     });
 
     if (!res.ok) {
@@ -179,6 +205,44 @@ export default function DormerProfile() {
                 Dormitory assignment
               </span>
               <p className="mt-1 text-xs font-bold text-[#152852]">{assignmentInfo}</p>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3">
+              <p className="mb-2.5 text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+                Family information
+              </p>
+              <div className="space-y-2.5">
+                <div className="rounded-xl bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Father&apos;s name
+                  </span>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                    {dormer.father_name || '—'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Mother&apos;s name
+                  </span>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                    {dormer.mother_name || '—'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#FEF9EE] p-3">
+                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    Parents&apos; address &amp; contact
+                  </span>
+                  <p className="mt-0.5 text-xs font-medium text-slate-700">
+                    {dormer.parents_address || dormer.parents_contact_number
+                      ? `${dormer.parents_address || '—'} · ${
+                          dormer.parents_contact_number || '—'
+                        }`
+                      : '—'}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -255,6 +319,48 @@ export default function DormerProfile() {
                   className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
                 />
               </div>
+
+              <div>
+                <label
+                  htmlFor="profile-nickname"
+                  className="mb-1.5 block text-xs font-bold text-[#152852]"
+                >
+                  Nickname
+                </label>
+                <input
+                  id="profile-nickname"
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => {
+                    setNickname(e.target.value);
+                    setSaveSuccess(false);
+                    if (formError) setFormError(null);
+                  }}
+                  placeholder="Optional nickname"
+                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-social-media"
+                  className="mb-1.5 block text-xs font-bold text-[#152852]"
+                >
+                  Social media account
+                </label>
+                <input
+                  id="profile-social-media"
+                  type="text"
+                  value={socialMediaAccount}
+                  onChange={(e) => {
+                    setSocialMediaAccount(e.target.value);
+                    setSaveSuccess(false);
+                    if (formError) setFormError(null);
+                  }}
+                  placeholder="Facebook / other account"
+                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="border-t border-slate-100 pt-4">
@@ -320,6 +426,93 @@ export default function DormerProfile() {
                       if (formError) setFormError(null);
                     }}
                     placeholder="0917-555-0199"
+                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="mb-3 text-xs font-bold tracking-wider text-[#152852] uppercase">
+                Secondary Emergency Contact
+              </h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="profile-emergency2-name"
+                    className="mb-1.5 block text-xs font-bold text-[#152852]"
+                  >
+                    Contact name
+                  </label>
+                  <input
+                    id="profile-emergency2-name"
+                    type="text"
+                    value={emergency2Name}
+                    onChange={(e) => {
+                      setEmergency2Name(e.target.value);
+                      setSaveSuccess(false);
+                    }}
+                    placeholder="Full name (optional)"
+                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-emergency2-rel"
+                    className="mb-1.5 block text-xs font-bold text-[#152852]"
+                  >
+                    Relationship
+                  </label>
+                  <input
+                    id="profile-emergency2-rel"
+                    type="text"
+                    value={emergency2Relationship}
+                    onChange={(e) => {
+                      setEmergency2Relationship(e.target.value);
+                      setSaveSuccess(false);
+                    }}
+                    placeholder="Aunt / Sibling"
+                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-emergency2-num"
+                    className="mb-1.5 block text-xs font-bold text-[#152852]"
+                  >
+                    Contact number
+                  </label>
+                  <input
+                    id="profile-emergency2-num"
+                    type="text"
+                    value={emergency2Number}
+                    onChange={(e) => {
+                      setEmergency2Number(e.target.value);
+                      setSaveSuccess(false);
+                    }}
+                    placeholder="0919-555-0191"
+                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-emergency2-addr"
+                    className="mb-1.5 block text-xs font-bold text-[#152852]"
+                  >
+                    Address
+                  </label>
+                  <input
+                    id="profile-emergency2-addr"
+                    type="text"
+                    value={emergency2Address}
+                    onChange={(e) => {
+                      setEmergency2Address(e.target.value);
+                      setSaveSuccess(false);
+                    }}
+                    placeholder="City / Municipality, Province"
                     className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
                   />
                 </div>
