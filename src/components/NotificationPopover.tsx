@@ -14,6 +14,8 @@ interface NotificationPopoverProps {
   unreadCount: number;
   onMarkAllRead: () => void;
   onSelectNotification: (notification: NotificationItem) => void;
+  footerLabel?: string;
+  onFooterClick?: () => void;
 }
 
 function formatNotifTimestamp(isoStr: string): string {
@@ -63,6 +65,8 @@ export default function NotificationPopover({
   unreadCount,
   onMarkAllRead,
   onSelectNotification,
+  footerLabel,
+  onFooterClick,
 }: NotificationPopoverProps) {
   const [filterTab, setFilterTab] = useState<'all' | 'unread'>('all');
 
@@ -170,6 +174,18 @@ export default function NotificationPopover({
           </div>
         )}
       </div>
+
+      {footerLabel && onFooterClick && (
+        <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-center">
+          <button
+            type="button"
+            onClick={onFooterClick}
+            className="text-xs font-semibold text-[#152852] hover:underline cursor-pointer"
+          >
+            {footerLabel}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

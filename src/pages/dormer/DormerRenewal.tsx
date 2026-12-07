@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -109,6 +110,7 @@ function getStatusPillClasses(status: RenewalStatus): string {
 }
 
 export default function DormerRenewal() {
+  const navigate = useNavigate();
   const {
     currentUser,
     dormers,
@@ -158,6 +160,7 @@ export default function DormerRenewal() {
   const [confirmed, setConfirmed] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+  const [submittedRenewalModalTerm, setSubmittedRenewalModalTerm] = useState<string | null>(null);
 
   const fullName = dormer
     ? `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${
@@ -235,6 +238,7 @@ export default function DormerRenewal() {
     setCertFileName('');
     setConfirmed(false);
     setViewMode('status');
+    setSubmittedRenewalModalTerm(renewalPeriod.academic_term);
   };
 
   return (
@@ -707,6 +711,48 @@ export default function DormerRenewal() {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Submission Confirmation Modal */}
+      {submittedRenewalModalTerm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#EFE6D2] bg-[#FEF9EE] text-[#152852]">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+            </span>
+
+            <h3 className="mt-4 text-lg font-bold text-[#152852]">
+              Renewal application submitted
+            </h3>
+            <p className="mt-1 text-xs font-semibold text-amber-600">
+              Pending personnel review
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+              Your renewal application for {submittedRenewalModalTerm} has been recorded and sent to
+              dormitory personnel for review.
+            </p>
+
+            <div className="mt-6 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedRenewalModalTerm(null);
+                  navigate('/dormer/dashboard');
+                }}
+                className="w-full rounded-xl bg-[#E2B743] px-4 py-2.5 text-xs font-bold text-[#152852] shadow-2xs transition hover:bg-[#d5a934] cursor-pointer"
+              >
+                Return to dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubmittedRenewalModalTerm(null)}
+                className="w-full rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-700 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
