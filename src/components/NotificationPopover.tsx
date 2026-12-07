@@ -74,7 +74,7 @@ export default function NotificationPopover({
   }, [notifications, filterTab]);
 
   return (
-    <div className="absolute right-0 top-12 z-40 w-96 max-w-[92vw] overflow-hidden rounded-2xl border border-[#EFE6D2] bg-white shadow-xl">
+    <div className="fixed left-4 right-4 top-16 z-50 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 overflow-hidden rounded-2xl border border-[#EFE6D2] bg-white shadow-xl">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
         <div className="flex items-center gap-2">

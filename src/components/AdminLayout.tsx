@@ -361,7 +361,7 @@ export default function AdminLayout() {
                         ? searchResults
                         : [
                             { title: 'Juana Dela Cruz', subtitle: 'Student Management', to: '/admin/students' },
-                            { title: 'Room A-104', subtitle: 'Room and Bed Management', to: '/admin/rooms' },
+                            { title: 'Room A-04', subtitle: 'Room and Bed Management', to: '/admin/rooms' },
                             { title: 'Maria Santos', subtitle: 'Student Management', to: '/admin/students' },
                           ]
                       ).map((item) => (
@@ -478,7 +478,7 @@ export default function AdminLayout() {
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 top-12 z-40 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                <div className="fixed left-4 right-4 top-16 z-50 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
                   <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#152852] text-sm font-bold text-white">
                       {staffInitials}
