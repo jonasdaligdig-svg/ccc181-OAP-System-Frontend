@@ -715,7 +715,7 @@ export default function OccupancyMonitoring() {
       {/* 5. Bottom Two-Column Row (Left ~68%, Right ~32%) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Card — Room occupancy map */}
-        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs lg:col-span-8 flex flex-col justify-between">
+        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs lg:col-span-8 flex flex-col justify-between">
           <div>
             {/* Header with Color Legend */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-slate-100">
@@ -775,12 +775,12 @@ export default function OccupancyMonitoring() {
                             key={roomStat.room.room_id}
                             type="button"
                             onClick={() => setSelectedRoomModal(roomStat)}
-                            className={`flex flex-col items-center justify-center p-3 rounded-xl transition-all shadow-2xs cursor-pointer ${tileClasses}`}
+                            className={`flex min-w-0 flex-col items-center justify-center rounded-xl px-2 py-2.5 transition-all shadow-2xs cursor-pointer ${tileClasses}`}
                           >
-                            <span className="text-sm font-bold tracking-tight">
+                            <span className="text-sm font-bold tracking-tight whitespace-nowrap">
                               {roomStat.cleanNumber}
                             </span>
-                            <span className="text-[10px] font-semibold mt-0.5 opacity-90">
+                            <span className="mt-0.5 text-[10px] font-semibold opacity-90 whitespace-nowrap">
                               {roomStat.occupiedCount}/{roomStat.capacity} beds
                             </span>
                           </button>
