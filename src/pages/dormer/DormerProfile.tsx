@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, RotateCcw, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Pencil, RotateCcw, User, X } from 'lucide-react';
 import { useOap } from '../../context/useOap';
 
 function getDormShortName(buildingId?: number): string {
@@ -15,12 +16,8 @@ function getDormShortName(buildingId?: number): string {
   }
 }
 
-function formatShortRoom(roomNumber?: string): string {
-  if (!roomNumber) return '—';
-  return roomNumber.replace(/^[A-Z]-/, '');
-}
-
 export default function DormerProfile() {
+  const navigate = useNavigate();
   const { currentUser, dormers, roomAssignments, beds, rooms, updateDormer } = useOap();
 
   const dormer = useMemo(() => {
@@ -41,11 +38,12 @@ export default function DormerProfile() {
     const bed = beds.find((b) => b.bed_id === active.bed_id);
     const room = bed ? rooms.find((r) => r.room_id === bed.room_id) : undefined;
     if (!room) return 'Pending assignment';
-    return `${getDormShortName(room.building_id)} · Room ${formatShortRoom(room.room_number)} · ${
-      bed?.bed_number || 'Bed'
+    return `${getDormShortName(room.building_id)} · Room ${room.room_number} · ${
+      bed?.bed_number || 'Bed 01'
     }`;
   }, [dormer, roomAssignments, beds, rooms]);
 
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [mobileNumber, setMobileNumber] = useState(dormer?.contact_number || '');
   const [homeAddress, setHomeAddress] = useState(dormer?.address || '');
   const [nickname, setNickname] = useState(dormer?.nickname || '');
@@ -86,6 +84,24 @@ export default function DormerProfile() {
     dormer.middle_name ? `${dormer.middle_name} ` : ''
   }${dormer.last_name}`.trim();
 
+  const initials = `${dormer.first_name[0] || ''}${dormer.last_name[0] || ''}`.toUpperCase() || 'DR';
+
+  const openEditModal = () => {
+    setMobileNumber(dormer.contact_number || '');
+    setHomeAddress(dormer.address || '');
+    setNickname(dormer.nickname || '');
+    setSocialMediaAccount(dormer.social_media_account || '');
+    setEmergencyName(dormer.emergency_contact_name || '');
+    setEmergencyRelationship(dormer.emergency_contact_relationship || '');
+    setEmergencyNumber(dormer.emergency_contact_number || '');
+    setEmergency2Name(dormer.emergency_contact_2_name || '');
+    setEmergency2Relationship(dormer.emergency_contact_2_relationship || '');
+    setEmergency2Number(dormer.emergency_contact_2_number || '');
+    setEmergency2Address(dormer.emergency_contact_2_address || '');
+    setFormError(null);
+    setEditModalOpen(true);
+  };
+
   const handleReset = () => {
     setMobileNumber(dormer.contact_number || '');
     setHomeAddress(dormer.address || '');
@@ -99,13 +115,11 @@ export default function DormerProfile() {
     setEmergency2Number(dormer.emergency_contact_2_number || '');
     setEmergency2Address(dormer.emergency_contact_2_address || '');
     setFormError(null);
-    setSaveSuccess(false);
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setSaveSuccess(false);
 
     if (!mobileNumber.trim()) {
       setFormError('Mobile number is required.');
@@ -147,397 +161,413 @@ export default function DormerProfile() {
       return;
     }
 
+    setEditModalOpen(false);
     setSaveSuccess(true);
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#152852]">My profile</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[#152852]">My Profile</h1>
         <p className="mt-1 text-xs text-slate-500">
-          View your resident assignment and keep your contact information up to date.
+          Your official MSUN Girls Dormitory resident record and contact details.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        {/* Read-only Resident Information Card */}
-        <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
-          <h2 className="text-base font-bold text-[#152852]">Resident record</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Official academic and dormitory room details.
-          </p>
-
-          <div className="mt-5 space-y-3">
-            <div className="rounded-xl bg-[#FEF9EE] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Full name
-              </span>
-              <p className="mt-1 text-xs font-bold text-[#152852]">{fullName}</p>
-            </div>
-
-            <div className="rounded-xl bg-[#FEF9EE] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Student ID
-              </span>
-              <p className="mt-1 font-mono text-xs font-bold text-slate-900">
-                {dormer.student_number}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-[#FEF9EE] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Student email
-              </span>
-              <p className="mt-1 text-xs font-semibold text-slate-800">{dormer.email}</p>
-            </div>
-
-            <div className="rounded-xl bg-[#FEF9EE] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Course &amp; year level
-              </span>
-              <p className="mt-1 text-xs font-bold text-slate-900">
-                {dormer.course} · {dormer.year_level}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-[#FEF9EE] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Dormitory assignment
-              </span>
-              <p className="mt-1 text-xs font-bold text-[#152852]">{assignmentInfo}</p>
-            </div>
-
-            <div className="border-t border-slate-100 pt-3">
-              <p className="mb-2.5 text-[10px] font-bold tracking-wider text-[#152852] uppercase">
-                Family information
-              </p>
-              <div className="space-y-2.5">
-                <div className="rounded-xl bg-[#FEF9EE] p-3">
-                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Father&apos;s name
-                  </span>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-800">
-                    {dormer.father_name || '—'}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-[#FEF9EE] p-3">
-                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Mother&apos;s name
-                  </span>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-800">
-                    {dormer.mother_name || '—'}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-[#FEF9EE] p-3">
-                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Parents&apos; address &amp; contact
-                  </span>
-                  <p className="mt-0.5 text-xs font-medium text-slate-700">
-                    {dormer.parents_address || dormer.parents_contact_number
-                      ? `${dormer.parents_address || '—'} · ${
-                          dormer.parents_contact_number || '—'
-                        }`
-                      : '—'}
-                  </p>
-                </div>
-              </div>
-            </div>
+      {saveSuccess && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>Your personal contact details have been updated.</span>
           </div>
-        </section>
+          <button
+            type="button"
+            onClick={() => setSaveSuccess(false)}
+            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
-        {/* Editable Contact & Emergency Details Form */}
-        <form
-          onSubmit={handleSave}
-          noValidate
-          className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs"
-        >
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-base font-bold text-[#152852]">
-              Personal &amp; emergency contact
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Update your mobile number, home address, and guardian contact information.
+      {/* Clean Single-Card Resident Profile */}
+      <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs sm:p-7">
+        {/* Top Resident Identity Header */}
+        <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 pb-5">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#152852] text-base font-bold text-[#E2B743]">
+            {initials}
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-[#152852]">{fullName}</h2>
+            <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-xs font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Active resident • 2nd Semester, AY 2026–2027
+            </span>
+          </div>
+        </div>
+
+        {/* Aligned Primary Profile Rows */}
+        <div className="mt-4 divide-y divide-slate-100 text-xs">
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Student ID</span>
+            <span className="font-mono font-bold text-[#152852]">{dormer.student_number}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Course / Year</span>
+            <span className="font-semibold text-slate-900">
+              {dormer.course} · {dormer.year_level}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Email address</span>
+            <span className="font-semibold text-slate-800">{dormer.email}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Mobile number</span>
+            <span className="font-semibold text-slate-900">{dormer.contact_number}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Dormitory assignment</span>
+            <span className="font-bold text-[#152852]">{assignmentInfo}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Home address</span>
+            <span className="font-semibold text-slate-800">{dormer.address || '—'}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Nickname / Social media</span>
+            <span className="font-semibold text-slate-800">
+              {dormer.nickname || '—'} · {dormer.social_media_account || '—'}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-slate-500">Emergency contact</span>
+            <span className="font-semibold text-slate-900 sm:text-right">
+              {dormer.emergency_contact_name} ({dormer.emergency_contact_relationship}) ·{' '}
+              {dormer.emergency_contact_number}
+            </span>
+          </div>
+        </div>
+
+        {/* Compact Family & Secondary Emergency Contact Section */}
+        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2">
+          <div className="rounded-xl bg-[#FEF9EE] p-3.5 text-xs">
+            <p className="text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+              Family information
             </p>
-          </div>
-
-          {formError && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {saveSuccess && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>Your contact details have been saved.</span>
-            </div>
-          )}
-
-          <div className="mt-5 space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="profile-mobile"
-                  className="mb-1.5 block text-xs font-bold text-[#152852]"
-                >
-                  Mobile number <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="profile-mobile"
-                  type="text"
-                  value={mobileNumber}
-                  onChange={(e) => {
-                    setMobileNumber(e.target.value);
-                    setSaveSuccess(false);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="0917-555-0101"
-                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="profile-address"
-                  className="mb-1.5 block text-xs font-bold text-[#152852]"
-                >
-                  Home address <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="profile-address"
-                  type="text"
-                  value={homeAddress}
-                  onChange={(e) => {
-                    setHomeAddress(e.target.value);
-                    setSaveSuccess(false);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="City / Municipality, Province"
-                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="profile-nickname"
-                  className="mb-1.5 block text-xs font-bold text-[#152852]"
-                >
-                  Nickname
-                </label>
-                <input
-                  id="profile-nickname"
-                  type="text"
-                  value={nickname}
-                  onChange={(e) => {
-                    setNickname(e.target.value);
-                    setSaveSuccess(false);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="Optional nickname"
-                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="profile-social-media"
-                  className="mb-1.5 block text-xs font-bold text-[#152852]"
-                >
-                  Social media account
-                </label>
-                <input
-                  id="profile-social-media"
-                  type="text"
-                  value={socialMediaAccount}
-                  onChange={(e) => {
-                    setSocialMediaAccount(e.target.value);
-                    setSaveSuccess(false);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder="Facebook / other account"
-                  className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="border-t border-slate-100 pt-4">
-              <h3 className="mb-3 text-xs font-bold tracking-wider text-[#152852] uppercase">
-                Emergency Contact
-              </h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="profile-emergency-name"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Contact name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    id="profile-emergency-name"
-                    type="text"
-                    value={emergencyName}
-                    onChange={(e) => {
-                      setEmergencyName(e.target.value);
-                      setSaveSuccess(false);
-                      if (formError) setFormError(null);
-                    }}
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-emergency-rel"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Relationship <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    id="profile-emergency-rel"
-                    type="text"
-                    value={emergencyRelationship}
-                    onChange={(e) => {
-                      setEmergencyRelationship(e.target.value);
-                      setSaveSuccess(false);
-                      if (formError) setFormError(null);
-                    }}
-                    placeholder="Mother / Father / Guardian"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-emergency-num"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Contact number <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    id="profile-emergency-num"
-                    type="text"
-                    value={emergencyNumber}
-                    onChange={(e) => {
-                      setEmergencyNumber(e.target.value);
-                      setSaveSuccess(false);
-                      if (formError) setFormError(null);
-                    }}
-                    placeholder="0917-555-0199"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-slate-100 pt-4">
-              <h3 className="mb-3 text-xs font-bold tracking-wider text-[#152852] uppercase">
-                Secondary Emergency Contact
-              </h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="profile-emergency2-name"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Contact name
-                  </label>
-                  <input
-                    id="profile-emergency2-name"
-                    type="text"
-                    value={emergency2Name}
-                    onChange={(e) => {
-                      setEmergency2Name(e.target.value);
-                      setSaveSuccess(false);
-                    }}
-                    placeholder="Full name (optional)"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-emergency2-rel"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Relationship
-                  </label>
-                  <input
-                    id="profile-emergency2-rel"
-                    type="text"
-                    value={emergency2Relationship}
-                    onChange={(e) => {
-                      setEmergency2Relationship(e.target.value);
-                      setSaveSuccess(false);
-                    }}
-                    placeholder="Aunt / Sibling"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-emergency2-num"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Contact number
-                  </label>
-                  <input
-                    id="profile-emergency2-num"
-                    type="text"
-                    value={emergency2Number}
-                    onChange={(e) => {
-                      setEmergency2Number(e.target.value);
-                      setSaveSuccess(false);
-                    }}
-                    placeholder="0919-555-0191"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-emergency2-addr"
-                    className="mb-1.5 block text-xs font-bold text-[#152852]"
-                  >
-                    Address
-                  </label>
-                  <input
-                    id="profile-emergency2-addr"
-                    type="text"
-                    value={emergency2Address}
-                    onChange={(e) => {
-                      setEmergency2Address(e.target.value);
-                      setSaveSuccess(false);
-                    }}
-                    placeholder="City / Municipality, Province"
-                    className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
+            <div className="mt-2 space-y-1 text-slate-700">
+              <p>
+                <span className="text-slate-500">Father:</span>{' '}
+                <span className="font-semibold text-slate-900">{dormer.father_name || '—'}</span>
+              </p>
+              <p>
+                <span className="text-slate-500">Mother:</span>{' '}
+                <span className="font-semibold text-slate-900">{dormer.mother_name || '—'}</span>
+              </p>
+              <p>
+                <span className="text-slate-500">Parents&apos; contact:</span>{' '}
+                <span className="font-semibold text-slate-800">
+                  {dormer.parents_contact_number || '—'}
+                </span>
+              </p>
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset</span>
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[#152852] px-5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
-            >
-              Save changes
-            </button>
+          <div className="rounded-xl bg-[#FEF9EE] p-3.5 text-xs">
+            <p className="text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+              Secondary emergency contact
+            </p>
+            <div className="mt-2 space-y-1 text-slate-700">
+              <p className="font-semibold text-slate-900">
+                {dormer.emergency_contact_2_name || '—'}
+                {dormer.emergency_contact_2_relationship
+                  ? ` (${dormer.emergency_contact_2_relationship})`
+                  : ''}
+              </p>
+              <p>{dormer.emergency_contact_2_number || '—'}</p>
+              <p className="text-[11px] text-slate-500">
+                {dormer.emergency_contact_2_address || '—'}
+              </p>
+            </div>
           </div>
-        </form>
-      </div>
+        </div>
+
+        {/* Bottom Action Buttons */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+          <button
+            type="button"
+            onClick={() => navigate('/dormer/assistance')}
+            className="rounded-xl bg-[#E2B743] px-4 py-2.5 text-xs font-bold text-[#152852] shadow-2xs transition hover:bg-[#d5a934] cursor-pointer"
+          >
+            Contact personnel to update details
+          </button>
+
+          <button
+            type="button"
+            onClick={openEditModal}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#152852] transition hover:bg-slate-50 cursor-pointer"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit contact info</span>
+          </button>
+        </div>
+      </section>
+
+      {/* FR-04 Edit Contact Info Modal */}
+      {editModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-100 p-5">
+              <div>
+                <h3 className="text-base font-bold text-[#152852]">Edit contact information</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Update your permitted personal and emergency contact details (FR-04).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} noValidate>
+              <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5">
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="edit-mobile"
+                      className="mb-1 block text-xs font-bold text-[#152852]"
+                    >
+                      Mobile number <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="edit-mobile"
+                      type="text"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value)}
+                      className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="edit-address"
+                      className="mb-1 block text-xs font-bold text-[#152852]"
+                    >
+                      Home address <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="edit-address"
+                      type="text"
+                      value={homeAddress}
+                      onChange={(e) => setHomeAddress(e.target.value)}
+                      className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="edit-nickname"
+                      className="mb-1 block text-xs font-bold text-[#152852]"
+                    >
+                      Nickname
+                    </label>
+                    <input
+                      id="edit-nickname"
+                      type="text"
+                      value={nickname}
+                      onChange={(e) => setNickname(e.target.value)}
+                      className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="edit-social"
+                      className="mb-1 block text-xs font-bold text-[#152852]"
+                    >
+                      Social media account
+                    </label>
+                    <input
+                      id="edit-social"
+                      type="text"
+                      value={socialMediaAccount}
+                      onChange={(e) => setSocialMediaAccount(e.target.value)}
+                      className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="mb-2.5 text-[11px] font-bold tracking-wider text-[#152852] uppercase">
+                    Primary emergency contact
+                  </p>
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="edit-ec1-name"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Full name <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="edit-ec1-name"
+                        type="text"
+                        value={emergencyName}
+                        onChange={(e) => setEmergencyName(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-ec1-rel"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Relationship <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="edit-ec1-rel"
+                        type="text"
+                        value={emergencyRelationship}
+                        onChange={(e) => setEmergencyRelationship(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-ec1-phone"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Phone <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="edit-ec1-phone"
+                        type="text"
+                        value={emergencyNumber}
+                        onChange={(e) => setEmergencyNumber(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="mb-2.5 text-[11px] font-bold tracking-wider text-[#152852] uppercase">
+                    Secondary emergency contact
+                  </p>
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="edit-ec2-name"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Full name
+                      </label>
+                      <input
+                        id="edit-ec2-name"
+                        type="text"
+                        value={emergency2Name}
+                        onChange={(e) => setEmergency2Name(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-ec2-rel"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Relationship
+                      </label>
+                      <input
+                        id="edit-ec2-rel"
+                        type="text"
+                        value={emergency2Relationship}
+                        onChange={(e) => setEmergency2Relationship(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-ec2-phone"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Phone
+                      </label>
+                      <input
+                        id="edit-ec2-phone"
+                        type="text"
+                        value={emergency2Number}
+                        onChange={(e) => setEmergency2Number(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-ec2-addr"
+                        className="mb-1 block text-xs font-bold text-[#152852]"
+                      >
+                        Address
+                      </label>
+                      <input
+                        id="edit-ec2-addr"
+                        type="text"
+                        value={emergency2Address}
+                        onChange={(e) => setEmergency2Address(e.target.value)}
+                        className="w-full rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 p-4">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditModalOpen(false)}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
+                  >
+                    Save changes
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

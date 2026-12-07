@@ -7,9 +7,15 @@ import PublicApply from './pages/public/PublicApply';
 import PublicConfirmation from './pages/public/PublicConfirmation';
 import LoginPage from './pages/auth/LoginPage';
 import DormerLayout from './components/DormerLayout';
+import DormerDashboard from './pages/dormer/DormerDashboard';
+import DormerProfile from './pages/dormer/DormerProfile';
+import DormerRoom from './pages/dormer/DormerRoom';
+import DormerAttendance from './pages/dormer/DormerAttendance';
 import DormerPassSlip from './pages/dormer/DormerPassSlip';
 import DormerRenewal from './pages/dormer/DormerRenewal';
-import DormerProfile from './pages/dormer/DormerProfile';
+import DormerNotifications from './pages/dormer/DormerNotifications';
+import DormerActivity from './pages/dormer/DormerActivity';
+import DormerAssistance from './pages/dormer/DormerAssistance';
 import AdminLayout from './components/AdminLayout';
 import Dashboard from './pages/admin/Dashboard';
 import StudentManagement from './pages/admin/StudentManagement';
@@ -37,11 +43,16 @@ export default function App() {
           </Route>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/dormer" element={<DormerLayout />}>
-            <Route index element={<Navigate to="/dormer/pass-slips" replace />} />
-            <Route path="dashboard" element={<Navigate to="/dormer/pass-slips" replace />} />
+            <Route index element={<Navigate to="/dormer/dashboard" replace />} />
+            <Route path="dashboard" element={<DormerDashboard />} />
+            <Route path="profile" element={<DormerProfile />} />
+            <Route path="room" element={<DormerRoom />} />
+            <Route path="attendance" element={<DormerAttendance />} />
             <Route path="pass-slips" element={<DormerPassSlip />} />
             <Route path="renewal" element={<DormerRenewal />} />
-            <Route path="profile" element={<DormerProfile />} />
+            <Route path="notifications" element={<DormerNotifications />} />
+            <Route path="activity" element={<DormerActivity />} />
+            <Route path="assistance" element={<DormerAssistance />} />
           </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route path="dashboard" element={<Dashboard />} />

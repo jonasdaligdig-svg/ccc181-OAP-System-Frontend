@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -123,6 +124,7 @@ function getCompletedWorkflowIndex(status: PassSlipStatus): number {
 }
 
 export default function DormerPassSlip() {
+  const navigate = useNavigate();
   const {
     currentUser,
     dormers,
@@ -170,8 +172,9 @@ export default function DormerPassSlip() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitBanner, setSubmitBanner] = useState<string | null>(null);
 
-  // Digital pass slip modal state
+  // Digital pass slip & submission confirmation modal state
   const [digitalSlip, setDigitalSlip] = useState<PassSlip | null>(null);
+  const [submittedSlipModalCode, setSubmittedSlipModalCode] = useState<string | null>(null);
 
   const fullName = dormer
     ? `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${
@@ -226,12 +229,13 @@ export default function DormerPassSlip() {
       return;
     }
 
-    const slipCode = res.data?.slip_code || '';
+    const slipCode = res.data?.slip_code || 'PS-2026';
     handleResetForm();
     setSubmitBanner(
       `Pass slip ${slipCode} submitted and sent to Dormitory Personnel for review.`
     );
     setViewMode('list');
+    setSubmittedSlipModalCode(slipCode);
   };
 
   return (
@@ -676,6 +680,48 @@ export default function DormerPassSlip() {
                 className="rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
               >
                 Back to my pass slips
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submission Confirmation Modal */}
+      {submittedSlipModalCode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#EFE6D2] bg-[#FEF9EE] text-[#152852]">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+            </span>
+
+            <h3 className="mt-4 text-lg font-bold text-[#152852]">
+              Pass slip request submitted
+            </h3>
+            <p className="mt-1 text-xs font-semibold text-amber-600">
+              Pending personnel review
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+              Your pass slip request ({submittedSlipModalCode}) has been recorded and sent to
+              dormitory personnel for review.
+            </p>
+
+            <div className="mt-6 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedSlipModalCode(null);
+                  navigate('/dormer/dashboard');
+                }}
+                className="w-full rounded-xl bg-[#E2B743] px-4 py-2.5 text-xs font-bold text-[#152852] shadow-2xs transition hover:bg-[#d5a934] cursor-pointer"
+              >
+                Return to dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubmittedSlipModalCode(null)}
+                className="w-full rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-700 cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

@@ -135,7 +135,7 @@ export default function LoginPage() {
     if (portal === 'personnel') {
       navigate('/admin/dashboard');
     } else {
-      navigate('/dormer/pass-slips');
+      navigate('/dormer/dashboard');
     }
   };
 
@@ -179,7 +179,7 @@ export default function LoginPage() {
     if (res.user && res.user.role !== 'dormer') {
       navigate('/admin/dashboard');
     } else {
-      navigate('/dormer/pass-slips');
+      navigate('/dormer/dashboard');
     }
   };
 
