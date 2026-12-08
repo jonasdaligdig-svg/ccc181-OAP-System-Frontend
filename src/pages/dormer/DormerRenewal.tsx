@@ -6,6 +6,7 @@ import {
   Clock,
   FileUp,
   Lock,
+  Pencil,
   RefreshCw,
   Upload,
 } from 'lucide-react';
@@ -109,6 +110,8 @@ function getStatusPillClasses(status: RenewalStatus): string {
   }
 }
 
+const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
 export default function DormerRenewal() {
   const navigate = useNavigate();
   const {
@@ -120,6 +123,7 @@ export default function DormerRenewal() {
     renewalRequests,
     renewalPeriod,
     submitDormerRenewal,
+    updateDormer,
   } = useOap();
 
   const dormer = useMemo(() => {
@@ -162,6 +166,17 @@ export default function DormerRenewal() {
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submittedRenewalModalTerm, setSubmittedRenewalModalTerm] = useState<string | null>(null);
 
+  // FR-15 inline profile review & update state
+  const [editingInfo, setEditingInfo] = useState(false);
+  const [yearLevelInput, setYearLevelInput] = useState('');
+  const [mobileInput, setMobileInput] = useState('');
+  const [addressInput, setAddressInput] = useState('');
+  const [ecNameInput, setEcNameInput] = useState('');
+  const [ecRelInput, setEcRelInput] = useState('');
+  const [ecPhoneInput, setEcPhoneInput] = useState('');
+  const [infoError, setInfoError] = useState<string | null>(null);
+  const [infoSavedNotice, setInfoSavedNotice] = useState(false);
+
   const fullName = dormer
     ? `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${
         dormer.last_name
@@ -178,6 +193,72 @@ export default function DormerRenewal() {
   const existingStatus = myActiveRenewal ? getEffectiveStatus(myActiveRenewal) : null;
   const isApproved = existingStatus === 'approved';
   const canSubmitOrResubmit = isPeriodOpen && !isApproved;
+
+  const startEditingInfo = () => {
+    if (!dormer || isApproved) return;
+    setYearLevelInput(dormer.year_level || '1st Year');
+    setMobileInput(dormer.contact_number || '');
+    setAddressInput(dormer.address || '');
+    setEcNameInput(dormer.emergency_contact_name || '');
+    setEcRelInput(dormer.emergency_contact_relationship || '');
+    setEcPhoneInput(dormer.emergency_contact_number || '');
+    setInfoError(null);
+    setInfoSavedNotice(false);
+    setEditingInfo(true);
+  };
+
+  const handleCancelEditInfo = () => {
+    setEditingInfo(false);
+    setInfoError(null);
+  };
+
+  const handleSaveUpdatedInfo = () => {
+    if (!dormer) return;
+    setInfoError(null);
+    setInfoSavedNotice(false);
+
+    if (!yearLevelInput.trim()) {
+      setInfoError('Year level is required.');
+      return;
+    }
+    if (!mobileInput.trim()) {
+      setInfoError('Mobile number is required.');
+      return;
+    }
+    if (!addressInput.trim()) {
+      setInfoError('Home address is required.');
+      return;
+    }
+    if (!ecNameInput.trim()) {
+      setInfoError('Emergency contact person is required.');
+      return;
+    }
+    if (!ecRelInput.trim()) {
+      setInfoError('Emergency contact relationship is required.');
+      return;
+    }
+    if (!ecPhoneInput.trim()) {
+      setInfoError('Emergency contact number is required.');
+      return;
+    }
+
+    const res = updateDormer(dormer.dormer_id, {
+      year_level: yearLevelInput.trim(),
+      contact_number: mobileInput.trim(),
+      address: addressInput.trim(),
+      emergency_contact_name: ecNameInput.trim(),
+      emergency_contact_relationship: ecRelInput.trim(),
+      emergency_contact_number: ecPhoneInput.trim(),
+    });
+
+    if (!res.ok) {
+      setInfoError(res.error || 'Could not update your details.');
+      return;
+    }
+
+    setEditingInfo(false);
+    setInfoSavedNotice(true);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -335,6 +416,199 @@ export default function DormerRenewal() {
                     {renewalPeriod.academic_term}
                   </p>
                 </div>
+              </div>
+
+              {/* FR-15 Review & Confirm Your Information */}
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-bold tracking-wider text-[#152852] uppercase">
+                      Review &amp; confirm your information
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Verify your personal, academic, and emergency contact details before renewing.
+                    </p>
+                  </div>
+
+                  {!isApproved && !editingInfo && dormer && (
+                    <button
+                      type="button"
+                      onClick={startEditingInfo}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Update details</span>
+                    </button>
+                  )}
+                </div>
+
+                {infoError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{infoError}</span>
+                  </div>
+                )}
+
+                {infoSavedNotice && (
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>Your resident information has been updated.</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Personal & Academic Details */}
+                  <div className="rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] p-4 text-xs">
+                    <p className="text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+                      Personal &amp; Academic Details
+                    </p>
+                    <div className="mt-2.5 space-y-2 text-slate-700">
+                      <div>
+                        <span className="text-[11px] text-slate-500">Course &amp; Year Level</span>
+                        {editingInfo && !isApproved ? (
+                          <div className="mt-1 flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-700 shrink-0">
+                              {dormer?.course || '—'} ·
+                            </span>
+                            <select
+                              aria-label="Year level"
+                              value={yearLevelInput}
+                              onChange={(e) => setYearLevelInput(e.target.value)}
+                              className="w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#152852] focus:border-[#152852] focus:outline-none"
+                            >
+                              {YEAR_LEVELS.map((yl) => (
+                                <option key={yl} value={yl}>
+                                  {yl}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {dormer ? `${dormer.course} · ${dormer.year_level}` : '—'}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-500">Email address</span>
+                        <p className="truncate font-semibold text-slate-800">
+                          {dormer?.email || '—'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-500">Mobile number</span>
+                        {editingInfo && !isApproved ? (
+                          <input
+                            type="text"
+                            aria-label="Mobile number"
+                            value={mobileInput}
+                            onChange={(e) => setMobileInput(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#152852] focus:outline-none"
+                          />
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {dormer?.contact_number || '—'}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-500">Home address</span>
+                        {editingInfo && !isApproved ? (
+                          <input
+                            type="text"
+                            aria-label="Home address"
+                            value={addressInput}
+                            onChange={(e) => setAddressInput(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#152852] focus:outline-none"
+                          />
+                        ) : (
+                          <p className="font-semibold text-slate-900">{dormer?.address || '—'}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Emergency Contact */}
+                  <div className="rounded-xl border border-[#EFE6D2] bg-[#FEF9EE] p-4 text-xs">
+                    <p className="text-[10px] font-bold tracking-wider text-[#152852] uppercase">
+                      Emergency Contact
+                    </p>
+                    <div className="mt-2.5 space-y-2 text-slate-700">
+                      <div>
+                        <span className="text-[11px] text-slate-500">Contact person</span>
+                        {editingInfo && !isApproved ? (
+                          <input
+                            type="text"
+                            aria-label="Emergency contact person"
+                            value={ecNameInput}
+                            onChange={(e) => setEcNameInput(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#152852] focus:outline-none"
+                          />
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {dormer?.emergency_contact_name || '—'}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-500">Relationship</span>
+                        {editingInfo && !isApproved ? (
+                          <input
+                            type="text"
+                            aria-label="Emergency contact relationship"
+                            value={ecRelInput}
+                            onChange={(e) => setEcRelInput(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#152852] focus:outline-none"
+                          />
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {dormer?.emergency_contact_relationship || '—'}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-500">Contact number</span>
+                        {editingInfo && !isApproved ? (
+                          <input
+                            type="text"
+                            aria-label="Emergency contact number"
+                            value={ecPhoneInput}
+                            onChange={(e) => setEcPhoneInput(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-[#EFE6D2] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#152852] focus:outline-none"
+                          />
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {dormer?.emergency_contact_number || '—'}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {editingInfo && !isApproved && (
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCancelEditInfo}
+                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveUpdatedInfo}
+                      className="rounded-lg bg-[#152852] px-4 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
+                    >
+                      Save updates
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Required documents */}
