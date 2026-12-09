@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   FileText,
@@ -11,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useOap } from '../../context/useOap';
 import type { PassSlip, PassSlipStatus } from '../../types/oap';
+
+type PassSlipFilter = 'all' | 'pending' | 'active' | 'returned' | 'other';
 
 function getDormShortName(buildingId?: number): string {
   switch (buildingId) {
@@ -165,6 +168,7 @@ export default function DormerPassSlip() {
   }, [passSlips, dormer]);
 
   const [viewMode, setViewMode] = useState<'form' | 'list'>('form');
+  const [statusFilter, setStatusFilter] = useState<PassSlipFilter>('all');
   const [departureDt, setDepartureDt] = useState(() => getDefaultDateTime(2));
   const [expectedReturnDt, setExpectedReturnDt] = useState(() => getDefaultDateTime(8));
   const [destination, setDestination] = useState('');
@@ -175,6 +179,40 @@ export default function DormerPassSlip() {
   // Digital pass slip & submission confirmation modal state
   const [digitalSlip, setDigitalSlip] = useState<PassSlip | null>(null);
   const [submittedSlipModalCode, setSubmittedSlipModalCode] = useState<string | null>(null);
+
+  const filterCounts = useMemo(() => {
+    let pending = 0;
+    let active = 0;
+    let returned = 0;
+    let other = 0;
+
+    for (const slip of myPassSlips) {
+      const status = getEffectiveStatus(slip);
+      if (status === 'pending') pending += 1;
+      else if (status === 'approved' || status === 'out') active += 1;
+      else if (status === 'returned') returned += 1;
+      else other += 1;
+    }
+
+    return {
+      all: myPassSlips.length,
+      pending,
+      active,
+      returned,
+      other,
+    };
+  }, [myPassSlips]);
+
+  const filteredPassSlips = useMemo(() => {
+    if (statusFilter === 'all') return myPassSlips;
+    return myPassSlips.filter((slip) => {
+      const status = getEffectiveStatus(slip);
+      if (statusFilter === 'pending') return status === 'pending';
+      if (statusFilter === 'active') return status === 'approved' || status === 'out';
+      if (statusFilter === 'returned') return status === 'returned';
+      return status === 'overdue' || status === 'rejected';
+    });
+  }, [myPassSlips, statusFilter]);
 
   const fullName = dormer
     ? `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${
@@ -231,12 +269,21 @@ export default function DormerPassSlip() {
 
     const slipCode = res.data?.slip_code || 'PS-2026';
     handleResetForm();
+    setStatusFilter('all');
     setSubmitBanner(
       `Pass slip ${slipCode} submitted and sent to Dormitory Personnel for review.`
     );
     setViewMode('list');
     setSubmittedSlipModalCode(slipCode);
   };
+
+  const filterTabs: { id: PassSlipFilter; label: string; count: number }[] = [
+    { id: 'all', label: 'All', count: filterCounts.all },
+    { id: 'pending', label: 'Pending', count: filterCounts.pending },
+    { id: 'active', label: 'Approved / Out', count: filterCounts.active },
+    { id: 'returned', label: 'Returned', count: filterCounts.returned },
+    { id: 'other', label: 'Overdue / Rejected', count: filterCounts.other },
+  ];
 
   return (
     <div className="space-y-6">
@@ -256,7 +303,7 @@ export default function DormerPassSlip() {
               setSubmitBanner(null);
               setViewMode('list');
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5" />
             <span>View my pass slips ({myPassSlips.length})</span>
@@ -268,7 +315,7 @@ export default function DormerPassSlip() {
               setSubmitBanner(null);
               setViewMode('form');
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>New pass slip</span>
@@ -469,8 +516,40 @@ export default function DormerPassSlip() {
             </div>
           )}
 
-          {myPassSlips.length > 0 ? (
-            myPassSlips.map((slip) => {
+          {/* Status Filter Bar */}
+          {myPassSlips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {filterTabs.map((tab) => {
+                const isActive = statusFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#152852] text-white shadow-2xs'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.25 text-[10px] font-bold ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#FEF9EE] text-[#152852]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {filteredPassSlips.length > 0 ? (
+            filteredPassSlips.map((slip) => {
               const status = getEffectiveStatus(slip);
               const slipCode = getSlipCode(slip);
               const stepIdx = getCompletedWorkflowIndex(status);
@@ -542,6 +621,26 @@ export default function DormerPassSlip() {
                     </div>
                   )}
 
+                  {status === 'approved' && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-200/70 bg-blue-50/70 px-3.5 py-2.5 text-xs font-medium text-blue-800">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
+                      <span>
+                        Approved for departure. Present your digital pass slip at the dormitory
+                        desk before leaving.
+                      </span>
+                    </div>
+                  )}
+
+                  {status === 'overdue' && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>
+                        Your expected return time has passed. Please check in with dormitory
+                        personnel immediately upon arrival.
+                      </span>
+                    </div>
+                  )}
+
                   {status === 'rejected' && (slip.review_notes || slip.remarks) && (
                     <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
                       <span className="font-bold">Personnel note:</span>{' '}
@@ -574,6 +673,20 @@ export default function DormerPassSlip() {
                 </div>
               );
             })
+          ) : myPassSlips.length > 0 ? (
+            <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-xs">
+              <p className="text-sm font-bold text-[#152852]">No matching pass slips</p>
+              <p className="mt-1 text-xs text-slate-500">
+                You don&apos;t have any pass slips under this status filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#152852] hover:bg-slate-50 cursor-pointer"
+              >
+                Show all pass slips
+              </button>
+            </div>
           ) : (
             <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-xs">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FEF9EE] text-[#152852]">
