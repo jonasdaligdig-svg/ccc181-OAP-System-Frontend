@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,11 +26,6 @@ function getDormShortName(buildingId?: number): string {
     default:
       return 'Unassigned';
   }
-}
-
-function formatShortRoom(roomNumber?: string): string {
-  if (!roomNumber) return '—';
-  return roomNumber.replace(/^[A-Z]-/, '');
 }
 
 function getEffectiveStatus(slip: PassSlip): PassSlipStatus {
@@ -128,6 +123,7 @@ function getCompletedWorkflowIndex(status: PassSlipStatus): number {
 
 export default function DormerPassSlip() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     currentUser,
     dormers,
@@ -156,7 +152,7 @@ export default function DormerPassSlip() {
     const bed = beds.find((b) => b.bed_id === active.bed_id);
     const room = bed ? rooms.find((r) => r.room_id === bed.room_id) : undefined;
     if (!room) return 'Pending room assignment';
-    return `${getDormShortName(room.building_id)} · Room ${formatShortRoom(room.room_number)}`;
+    return `${getDormShortName(room.building_id)} · Room ${room.room_number}`;
   }, [dormer, roomAssignments, beds, rooms]);
 
   // Strict privacy filter: only the logged-in dormer's pass slips
@@ -167,7 +163,24 @@ export default function DormerPassSlip() {
       .sort((a, b) => b.pass_slip_id - a.pass_slip_id);
   }, [passSlips, dormer]);
 
-  const [viewMode, setViewMode] = useState<'form' | 'list'>('form');
+  // Notifications deep-link here with ?view=list so dormers land on their pass slip statuses
+  const viewParam = searchParams.get('view');
+  const [viewMode, setViewMode] = useState<'form' | 'list'>(() =>
+    viewParam === 'list' ? 'list' : 'form'
+  );
+  const [lastViewParam, setLastViewParam] = useState(viewParam);
+  if (viewParam !== lastViewParam) {
+    setLastViewParam(viewParam);
+    if (viewParam === 'list') setViewMode('list');
+  }
+
+  const switchView = (mode: 'form' | 'list') => {
+    setSubmitBanner(null);
+    setViewMode(mode);
+    if (searchParams.has('view')) {
+      setSearchParams({}, { replace: true });
+    }
+  };
   const [statusFilter, setStatusFilter] = useState<PassSlipFilter>('all');
   const [departureDt, setDepartureDt] = useState(() => getDefaultDateTime(2));
   const [expectedReturnDt, setExpectedReturnDt] = useState(() => getDefaultDateTime(8));
@@ -176,9 +189,32 @@ export default function DormerPassSlip() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitBanner, setSubmitBanner] = useState<string | null>(null);
 
-  // Digital pass slip & submission confirmation modal state
-  const [digitalSlip, setDigitalSlip] = useState<PassSlip | null>(null);
+  // Digital pass slip & submission confirmation modal state.
+  // Store only the slip id so the modal always reflects live OapContext status (and only
+  // ever shows this dormer's own slips).
+  const [digitalSlipId, setDigitalSlipId] = useState<number | null>(null);
   const [submittedSlipModalCode, setSubmittedSlipModalCode] = useState<string | null>(null);
+
+  const digitalSlip = useMemo(
+    () =>
+      digitalSlipId === null
+        ? null
+        : myPassSlips.find((p) => p.pass_slip_id === digitalSlipId) ?? null,
+    [digitalSlipId, myPassSlips]
+  );
+
+  // Close open modals with Escape
+  useEffect(() => {
+    if (digitalSlipId === null && !submittedSlipModalCode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDigitalSlipId(null);
+        setSubmittedSlipModalCode(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [digitalSlipId, submittedSlipModalCode]);
 
   const filterCounts = useMemo(() => {
     let pending = 0;
@@ -299,10 +335,7 @@ export default function DormerPassSlip() {
         {viewMode === 'form' ? (
           <button
             type="button"
-            onClick={() => {
-              setSubmitBanner(null);
-              setViewMode('list');
-            }}
+            onClick={() => switchView('list')}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#152852] shadow-2xs hover:bg-slate-50 cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5" />
@@ -311,10 +344,7 @@ export default function DormerPassSlip() {
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setSubmitBanner(null);
-              setViewMode('form');
-            }}
+            onClick={() => switchView('form')}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -581,7 +611,7 @@ export default function DormerPassSlip() {
                     {(status === 'approved' || status === 'out') && (
                       <button
                         type="button"
-                        onClick={() => setDigitalSlip(slip)}
+                        onClick={() => setDigitalSlipId(slip.pass_slip_id)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
@@ -698,7 +728,7 @@ export default function DormerPassSlip() {
               </p>
               <button
                 type="button"
-                onClick={() => setViewMode('form')}
+                onClick={() => switchView('form')}
                 className="mt-4 rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3a75] cursor-pointer"
               >
                 Create pass slip request
@@ -721,7 +751,7 @@ export default function DormerPassSlip() {
               </div>
               <button
                 type="button"
-                onClick={() => setDigitalSlip(null)}
+                onClick={() => setDigitalSlipId(null)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
                 aria-label="Close modal"
               >
@@ -789,7 +819,7 @@ export default function DormerPassSlip() {
             <div className="flex justify-end border-t border-slate-100 bg-slate-50/50 p-4">
               <button
                 type="button"
-                onClick={() => setDigitalSlip(null)}
+                onClick={() => setDigitalSlipId(null)}
                 className="rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
               >
                 Back to my pass slips

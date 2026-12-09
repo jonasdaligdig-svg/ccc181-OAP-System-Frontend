@@ -1429,7 +1429,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
         message: `Pass Slip ${slipLabel} was ${nextStatus.toUpperCase()}${
           cleanNotes ? `: ${cleanNotes}` : '.'
         }`,
-        target_route: '/dormer/pass-slips',
+        target_route: '/dormer/pass-slips?view=list',
       });
 
       return {
@@ -1504,7 +1504,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
         category: 'pass_slip',
         title: 'Pass Slip Return Recorded',
         message: `Pass Slip ${slipLabel} marked as RETURNED.`,
-        target_route: '/dormer/pass-slips',
+        target_route: '/dormer/pass-slips?view=list',
       });
 
       return {
@@ -1641,7 +1641,7 @@ export function OapProvider({ children }: { children: ReactNode }) {
               category: 'pass_slip',
               title: 'Pass Slip Return Recorded',
               message: `Pass Slip ${slipLabel} marked as RETURNED.`,
-              target_route: '/dormer/pass-slips',
+              target_route: '/dormer/pass-slips?view=list',
             }),
             ...prev.notifications,
           ];
