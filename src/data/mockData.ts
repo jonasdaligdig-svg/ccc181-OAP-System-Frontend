@@ -4075,7 +4075,7 @@ export const INITIAL_NOTIFICATIONS: Notification[] = [
     message: 'Your pass slip request (PS-2026-0142) to Iligan City was queued for approval.',
     created_at: '2026-12-01T08:40:00',
     is_read: true,
-    target_route: '/dormer/pass-slips',
+    target_route: '/dormer/pass-slips?view=list',
   },
   {
     notification_id: 7,
@@ -4087,7 +4087,7 @@ export const INITIAL_NOTIFICATIONS: Notification[] = [
     message: 'Your pass slip request (PS-2026-0141) to Naawan Town Center has been approved.',
     created_at: '2026-12-03T08:15:00',
     is_read: false,
-    target_route: '/dormer/pass-slips',
+    target_route: '/dormer/pass-slips?view=list',
   },
   {
     notification_id: 8,
