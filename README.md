@@ -71,16 +71,29 @@ npm run build
 
 ## Run with Docker
 
-- **Prerequisites:** Docker Desktop running.
-- **Start the container:**
+- **Prerequisites:** Docker Desktop installed and running.
+- **Build & Start** (uses a multi-stage `Dockerfile` with `node:24-alpine` and `nginx:alpine` + `nginx.conf` SPA routing):
 
 ```bash
 docker compose up --build -d
 ```
 
-Access the app at `http://localhost:8080` (uses a multi-stage `Dockerfile` with `node:24-alpine` for building and `nginx:alpine` with `nginx.conf` for SPA routing).
+Then open `http://localhost:8080` in your browser.
 
-- **Stop the container:**
+- **Check Running Container:**
+
+```bash
+docker ps
+```
+
+- **Rebuild After Code Updates:**
+
+```bash
+git pull origin main
+docker compose up --build -d
+```
+
+- **Stop & Remove Container:**
 
 ```bash
 docker compose down
