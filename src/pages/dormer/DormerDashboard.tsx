@@ -141,7 +141,7 @@ export default function DormerDashboard() {
         day: '01',
         month: 'Dec',
         title: 'Pass Slip Reminder',
-        preview: 'Submit overnight or off-campus leave requests ahead of departure for Tita approval.',
+        preview: 'Submit overnight or off-campus leave requests ahead of departure for Houseparent approval.',
       },
       {
         id: 'ann-renewal',
@@ -250,9 +250,15 @@ export default function DormerDashboard() {
         <img
           src="/images/facility-2.png"
           alt="MSUN Girls Dormitory interior"
-          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover object-center opacity-30 sm:w-3/5 sm:opacity-45"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover object-center sm:w-3/5"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#152852] via-[#152852]/92 to-[#152852]/35" />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, #152852 0%, #152852 45%, rgba(21, 40, 82, 0.35) 68%, rgba(21, 40, 82, 0) 100%)',
+          }}
+        />
 
         <div className="relative z-10 max-w-xl">
           <p className="text-[11px] font-bold tracking-[0.18em] text-[#E2B743] uppercase">
@@ -381,7 +387,7 @@ export default function DormerDashboard() {
 
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-3 text-xs text-[#152852]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-            <span>Please follow dormitory rules and report any concerns to your Tita.</span>
+            <span>Please follow dormitory rules and report any concerns to your Houseparent.</span>
           </div>
         </div>
 
@@ -465,37 +471,13 @@ export default function DormerDashboard() {
           </div>
         </div>
 
-        {/* Right — Warm Cream-Gold Decorative Card */}
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#EFE6D2] bg-gradient-to-br from-[#FEF9EE] via-[#FFF6DF] to-[#F7E7BE]/70 p-8 text-center shadow-xs lg:col-span-5">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#152852] shadow-sm">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-8 w-8 text-[#E2B743]"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 10.5L12 3l9 7.5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M5.5 9.5V19a1.5 1.5 0 001.5 1.5h10a1.5 1.5 0 001.5-1.5V9.5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M12 17.5s-3.25-2.05-3.25-4.15a1.85 1.85 0 013.25-1.2 1.85 1.85 0 013.25 1.2c0 2.1-3.25 4.15-3.25 4.15z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
-          <h3 className="mt-4 text-lg font-bold text-[#152852]">A Place to Call Home</h3>
-          <p className="mt-1 text-xs font-medium text-slate-600">MSUN Girls Dormitory</p>
+        {/* Right — A Place to Call Home Card */}
+        <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-[#EFE6D2] bg-[#FDF5DE] shadow-xs lg:col-span-5">
+          <img
+            src="/images/place-to-call-home.png"
+            alt="A Place to Call Home — MSUN Girls Dormitory"
+            className="h-full w-full object-contain"
+          />
         </div>
       </section>
     </div>
