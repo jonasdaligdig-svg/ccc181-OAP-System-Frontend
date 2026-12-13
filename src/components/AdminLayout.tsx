@@ -94,7 +94,7 @@ export default function AdminLayout() {
     [isAdministrator]
   );
 
-  const staffName = currentUser?.full_name || 'Dormitory Personnel';
+  const staffName = currentUser?.full_name || 'Houseparent';
   const staffInitials =
     staffName
       .split(' ')
@@ -104,7 +104,7 @@ export default function AdminLayout() {
       .join('')
       .toUpperCase() || 'DP';
   const staffEmail = currentUser?.username || '—';
-  const staffRoleLabel = isAdministrator ? 'Administrator' : 'Dormitory Personnel';
+  const staffRoleLabel = isAdministrator ? 'Administrator' : 'Houseparent';
   const staffDormitory = currentUser?.assigned_dormitory || 'All dorms';
   const effectiveAccountStatus = currentUser?.status || currentUser?.account_status || 'active';
   const staffStatusLabel =

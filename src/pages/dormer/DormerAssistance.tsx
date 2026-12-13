@@ -50,7 +50,7 @@ export default function DormerAssistance() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#152852]">Need Assistance</h1>
         <p className="mt-1 text-xs text-slate-500">
-          Reach the MSUN Girls Dormitory office or duty Tita for help with your room, records, or
+          Reach the MSUN Girls Dormitory office or duty Houseparent for help with your room, records, or
           requests.
         </p>
       </div>
@@ -93,7 +93,7 @@ export default function DormerAssistance() {
               <span>After-hours support</span>
             </div>
             <p className="mt-1.5 font-semibold text-slate-800">
-              Speak with the duty Tita at the dormitory front desk
+              Speak with the duty Houseparent at the dormitory front desk
             </p>
           </div>
 
@@ -133,7 +133,7 @@ export default function DormerAssistance() {
             </p>
             <p className="mt-0.5 leading-relaxed text-amber-900/90">
               For urgent medical, safety, or security emergencies at any hour, immediately notify
-              the duty Tita at the front desk or contact MSU at Naawan Campus Security.
+              the duty Houseparent at the front desk or contact MSU at Naawan Campus Security.
             </p>
           </div>
         </div>

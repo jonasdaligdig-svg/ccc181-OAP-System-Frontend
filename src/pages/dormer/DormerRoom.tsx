@@ -157,7 +157,7 @@ export default function DormerRoom() {
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
             <span>
               Please keep your assigned area tidy, observe nightly quiet hours, and report any room
-              or facility concerns directly to your Tita.
+              or facility concerns directly to your Houseparent.
             </span>
           </div>
 

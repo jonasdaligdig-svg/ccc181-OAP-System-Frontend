@@ -21,7 +21,7 @@ import type { User, UserAccountStatus, UserRole } from '../../types/oap';
 const ROLE_FILTER_OPTIONS = [
   'All / Reset',
   'Administrator',
-  'Dormitory Personnel',
+  'Houseparent',
   'Student',
 ] as const;
 
@@ -44,7 +44,7 @@ function getRoleLabel(role: UserRole | string): string {
     case 'management':
       return 'Administrator';
     case 'personnel':
-      return 'Dormitory Personnel';
+      return 'Houseparent';
     case 'dormer':
     default:
       return 'Student';
@@ -786,7 +786,7 @@ export default function UserManagement() {
             </div>
 
             <div className="rounded-xl bg-[#F4F7FC] p-3.5">
-              <p className="text-xs font-bold text-[#152852]">Dormitory Personnel</p>
+              <p className="text-xs font-bold text-[#152852]">Houseparent</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
                 Manage residents and operations for assigned dormitories.
               </p>
@@ -881,7 +881,7 @@ export default function UserManagement() {
                         className="w-full rounded-xl border border-slate-200 bg-[#F4F7FC] p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:outline-none"
                       >
                         <option value="administrator">Administrator</option>
-                        <option value="personnel">Dormitory Personnel</option>
+                        <option value="personnel">Houseparent</option>
                         <option value="dormer">Student</option>
                       </select>
                     </div>
@@ -1046,7 +1046,7 @@ export default function UserManagement() {
                         className="w-full rounded-xl border border-slate-200 bg-[#F4F7FC] p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:outline-none"
                       >
                         <option value="administrator">Administrator</option>
-                        <option value="personnel">Dormitory Personnel</option>
+                        <option value="personnel">Houseparent</option>
                         <option value="dormer">Student</option>
                       </select>
                     </div>
@@ -1394,7 +1394,7 @@ export default function UserManagement() {
               </div>
 
               <div className="rounded-xl bg-[#F4F7FC] p-3.5">
-                <p className="text-xs font-bold text-[#152852]">Dormitory Personnel</p>
+                <p className="text-xs font-bold text-[#152852]">Houseparent</p>
                 <p className="mt-1 text-xs text-slate-600">
                   Manage residents, attendance, pass slips, and operations for assigned
                   dormitories.

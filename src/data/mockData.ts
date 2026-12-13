@@ -59,10 +59,10 @@ export const INITIAL_USERS: User[] = [
   {
     user_id: 22,
     full_name: 'Grace M. Bautista',
-    username: 'personnel@msunaawan.edu.ph',
+    username: 'grace.bautista@msunaawan.edu.ph',
     password_hash: 'demo-personnel-123',
     role: 'personnel',
-    assigned_dormitory: 'All dorms',
+    assigned_dormitory: 'Dorm C',
     account_status: 'active',
     status: 'active',
     last_sign_in: 'Dec 03, 2026 · 8:25 AM',
@@ -298,7 +298,7 @@ export const INITIAL_PERSONNEL: Personnel[] = [
     first_name: 'Elena',
     middle_name: 'M.',
     last_name: 'Villanueva',
-    position: 'House Parent (Tita)',
+    position: 'Houseparent',
   },
 ];
 
