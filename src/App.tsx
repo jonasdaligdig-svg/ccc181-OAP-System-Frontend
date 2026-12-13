@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { OapProvider } from './context/OapContext';
+import { useOap } from './context/useOap';
 import PublicLayout from './components/PublicLayout';
 import PublicHome from './pages/public/PublicHome';
 import PublicAbout from './pages/public/PublicAbout';
@@ -29,6 +31,17 @@ import ResidentMonitoring from './pages/admin/ResidentMonitoring';
 import RenewalManagement from './pages/admin/RenewalManagement';
 import AnalyticsReports from './pages/admin/AnalyticsReports';
 import UserManagement from './pages/admin/UserManagement';
+
+function AdminOnlyRoute({ children }: { children: ReactNode }) {
+  const { currentUser } = useOap();
+  const isAdministrator =
+    currentUser?.role === 'administrator' ||
+    (currentUser?.role as string) === 'management';
+  if (!isAdministrator) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  return <>{children}</>;
+}
 
 export default function App() {
   return (
@@ -67,7 +80,14 @@ export default function App() {
             <Route path="resident-monitoring" element={<Navigate to="/admin/monitoring" replace />} />
 <Route path="renewals" element={<RenewalManagement />} />
             <Route path="analytics" element={<AnalyticsReports />} />
-            <Route path="users" element={<UserManagement />} />
+            <Route
+              path="users"
+              element={
+                <AdminOnlyRoute>
+                  <UserManagement />
+                </AdminOnlyRoute>
+              }
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

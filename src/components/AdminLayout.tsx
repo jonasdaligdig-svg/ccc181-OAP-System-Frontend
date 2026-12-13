@@ -86,6 +86,14 @@ export default function AdminLayout() {
 
   const headerRef = useRef<HTMLElement>(null);
 
+  const isAdministrator =
+    currentUser?.role === 'administrator' ||
+    (currentUser?.role as string) === 'management';
+  const visibleNavItems = useMemo(
+    () => NAV_ITEMS.filter((item) => item.to !== '/admin/users' || isAdministrator),
+    [isAdministrator]
+  );
+
   const staffName = currentUser?.full_name || 'Dormitory Personnel';
   const staffInitials =
     staffName
@@ -96,8 +104,7 @@ export default function AdminLayout() {
       .join('')
       .toUpperCase() || 'DP';
   const staffEmail = currentUser?.username || '—';
-  const staffRoleLabel =
-    currentUser?.role === 'administrator' ? 'Administrator' : 'Dormitory Personnel';
+  const staffRoleLabel = isAdministrator ? 'Administrator' : 'Dormitory Personnel';
   const staffDormitory = currentUser?.assigned_dormitory || 'All dorms';
   const effectiveAccountStatus = currentUser?.status || currentUser?.account_status || 'active';
   const staffStatusLabel =
@@ -237,7 +244,7 @@ export default function AdminLayout() {
 
       {/* Navigation */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -485,9 +492,9 @@ export default function AdminLayout() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-slate-900">{staffName}</p>
-                      <p className="truncate text-[11px] text-slate-500">{staffRoleLabel}</p>
+                      <p className="truncate text-[11px] text-slate-500">{staffEmail}</p>
                       <span className="mt-1 inline-block rounded-full bg-[#FFF8EB] border border-[#EFE6D2] px-2 py-0.5 text-[10px] font-semibold text-[#152852]">
-                        Staff account
+                        {staffRoleLabel}
                       </span>
                     </div>
                   </div>
@@ -505,7 +512,7 @@ export default function AdminLayout() {
                     </button>
                   </div>
                   <p className="mt-2 border-t border-slate-100 pt-2 text-[10px] text-slate-400">
-                    OAP · Staff account
+                    OAP · {staffRoleLabel}
                   </p>
                 </div>
               )}

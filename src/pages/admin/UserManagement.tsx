@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import {
   Check,
   CheckCircle2,
@@ -404,6 +405,13 @@ export default function UserManagement() {
     URL.revokeObjectURL(url);
     setExportDone(true);
   };
+
+  const isAdministrator =
+    currentUser?.role === 'administrator' ||
+    (currentUser?.role as string) === 'management';
+  if (!isAdministrator) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
 
   return (
     <div className="space-y-6">
