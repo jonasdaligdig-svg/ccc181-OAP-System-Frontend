@@ -18,7 +18,6 @@ import { useOap } from '../../context/useOap';
 import type { Room, Bed as BedType, Dormer } from '../../types/oap';
 
 const DORMITORY_OPTIONS = ['All dormitories', 'Dorm A', 'Dorm B', 'Dorm C'];
-const FLOOR_OPTIONS = ['All floors', '1st floor', '2nd floor', '3rd floor'];
 const STATUS_OPTIONS = ['All statuses', 'Available', 'Full', 'Maintenance'];
 const ITEMS_PER_PAGE = 6;
 
@@ -58,17 +57,14 @@ export default function RoomBedManagement() {
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDorm, setSelectedDorm] = useState('All dormitories');
-  const [selectedFloor, setSelectedFloor] = useState('All floors');
   const [selectedStatus, setSelectedStatus] = useState('All statuses');
   const [currentPage, setCurrentPage] = useState(1);
 
   // Dropdown open states
   const [dormDropdownOpen, setDormDropdownOpen] = useState(false);
-  const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
 
   const dormRef = useRef<HTMLDivElement>(null);
-  const floorRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
   // Close dropdowns on click outside
@@ -76,9 +72,6 @@ export default function RoomBedManagement() {
     function handleClickOutside(e: MouseEvent) {
       if (dormRef.current && !dormRef.current.contains(e.target as Node)) {
         setDormDropdownOpen(false);
-      }
-      if (floorRef.current && !floorRef.current.contains(e.target as Node)) {
-        setFloorDropdownOpen(false);
       }
       if (statusRef.current && !statusRef.current.contains(e.target as Node)) {
         setStatusDropdownOpen(false);
@@ -104,7 +97,6 @@ export default function RoomBedManagement() {
   // Form states for Add Room
   const [addDorm, setAddDorm] = useState('Dorm A');
   const [addRoomNum, setAddRoomNum] = useState('');
-  const [addFloor, setAddFloor] = useState('1st floor');
   const [addCapacity, setAddCapacity] = useState(4);
   const [addStatus, setAddStatus] = useState<'available' | 'maintenance'>('available');
   const [addError, setAddError] = useState('');
@@ -112,7 +104,6 @@ export default function RoomBedManagement() {
   // Form states for Edit Room
   const [editDorm, setEditDorm] = useState('Dorm A');
   const [editRoomNum, setEditRoomNum] = useState('');
-  const [editFloor, setEditFloor] = useState('1st floor');
   const [editCapacity, setEditCapacity] = useState(4);
   const [editStatus, setEditStatus] = useState<'available' | 'full' | 'maintenance'>('available');
   const [editError, setEditError] = useState('');
@@ -146,11 +137,6 @@ export default function RoomBedManagement() {
         if (room.building_id !== bldgId) return false;
       }
 
-      // Floor
-      if (selectedFloor !== 'All floors') {
-        if (room.floor.toLowerCase() !== selectedFloor.toLowerCase()) return false;
-      }
-
       // Status
       if (selectedStatus !== 'All statuses') {
         const roomBeds = beds.filter((b) => b.room_id === room.room_id);
@@ -167,7 +153,7 @@ export default function RoomBedManagement() {
 
       return true;
     });
-  }, [rooms, beds, searchQuery, selectedDorm, selectedFloor, selectedStatus]);
+  }, [rooms, beds, searchQuery, selectedDorm, selectedStatus]);
 
   // Keep selected room valid
   const effectiveSelectedRoom = useMemo(() => {
@@ -232,7 +218,6 @@ export default function RoomBedManagement() {
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedDorm('All dormitories');
-    setSelectedFloor('All floors');
     setSelectedStatus('All statuses');
     setCurrentPage(1);
   };
@@ -241,7 +226,6 @@ export default function RoomBedManagement() {
   const handleOpenAddModal = () => {
     setAddDorm('Dorm A');
     setAddRoomNum('');
-    setAddFloor('1st floor');
     setAddCapacity(4);
     setAddStatus('available');
     setAddError('');
@@ -257,7 +241,7 @@ export default function RoomBedManagement() {
     const res = addRoom({
       building_id: bldgId,
       room_number: addRoomNum.trim(),
-      floor: addFloor,
+      floor: '1st floor',
       capacity: Number(addCapacity),
       status: addStatus,
     });
@@ -277,7 +261,6 @@ export default function RoomBedManagement() {
     if (!effectiveSelectedRoom) return;
     setEditDorm(getDormName(effectiveSelectedRoom.building_id));
     setEditRoomNum(effectiveSelectedRoom.room_number);
-    setEditFloor(effectiveSelectedRoom.floor);
     setEditCapacity(effectiveSelectedRoom.capacity);
     setEditStatus(effectiveSelectedRoom.status);
     setEditError('');
@@ -294,7 +277,7 @@ export default function RoomBedManagement() {
     const res = updateRoom(effectiveSelectedRoom.room_id, {
       building_id: bldgId,
       room_number: editRoomNum.trim(),
-      floor: editFloor,
+      floor: '1st floor',
       capacity: Number(editCapacity),
       status: editStatus,
     });
@@ -443,7 +426,6 @@ export default function RoomBedManagement() {
             type="button"
             onClick={() => {
               setDormDropdownOpen((v) => !v);
-              setFloorDropdownOpen(false);
               setStatusDropdownOpen(false);
             }}
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
@@ -477,46 +459,6 @@ export default function RoomBedManagement() {
           )}
         </div>
 
-        {/* Floor Dropdown */}
-        <div ref={floorRef} className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setFloorDropdownOpen((v) => !v);
-              setDormDropdownOpen(false);
-              setStatusDropdownOpen(false);
-            }}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
-          >
-            <span className="text-slate-400">Floor:</span>
-            <span className="font-semibold text-slate-900">{selectedFloor}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-          </button>
-          {floorDropdownOpen && (
-            <div className="absolute left-0 top-11 z-30 w-40 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
-              {FLOOR_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => {
-                    setSelectedFloor(opt);
-                    setFloorDropdownOpen(false);
-                    setCurrentPage(1);
-                  }}
-                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs ${
-                    selectedFloor === opt
-                      ? 'bg-[#FFF8EB] font-semibold text-[#152852]'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span>{opt}</span>
-                  {selectedFloor === opt && <Check className="h-3.5 w-3.5 text-[#152852]" />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Status Dropdown */}
         <div ref={statusRef} className="relative">
           <button
@@ -524,7 +466,6 @@ export default function RoomBedManagement() {
             onClick={() => {
               setStatusDropdownOpen((v) => !v);
               setDormDropdownOpen(false);
-              setFloorDropdownOpen(false);
             }}
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
           >
@@ -579,7 +520,6 @@ export default function RoomBedManagement() {
                   <tr className="rounded-xl bg-[#FFF8EB] text-[#152852]">
                     <th className="py-2.5 pl-3.5 pr-2 font-semibold">Room</th>
                     <th className="px-2 py-2.5 font-semibold">Dormitory</th>
-                    <th className="px-2 py-2.5 font-semibold">Floor</th>
                     <th className="px-2 py-2.5 font-semibold">Beds</th>
                     <th className="px-2 py-2.5 font-semibold">Occupancy</th>
                     <th className="px-2 py-2.5 font-semibold">Status</th>
@@ -616,7 +556,6 @@ export default function RoomBedManagement() {
                         <td className="px-2 py-3 font-medium text-slate-700">
                           {getDormName(room.building_id)}
                         </td>
-                        <td className="px-2 py-3 text-slate-600">{room.floor}</td>
                         <td className="px-2 py-3 font-medium text-slate-700">
                           {room.capacity} beds
                         </td>
@@ -747,7 +686,8 @@ export default function RoomBedManagement() {
                   </h3>
                   <p className="text-xs text-slate-500">
                     {getDormName(effectiveSelectedRoom.building_id)} &bull;{' '}
-                    {effectiveSelectedRoom.floor}
+                    {effectiveSelectedRoom.capacity}{' '}
+                    {effectiveSelectedRoom.capacity === 1 ? 'bed' : 'beds'}
                   </p>
                 </div>
                 <button
@@ -967,19 +907,6 @@ export default function RoomBedManagement() {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700">Floor</label>
-                <select
-                  value={addFloor}
-                  onChange={(e) => setAddFloor(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FFF8EB]/70 p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                >
-                  <option value="1st floor">1st floor</option>
-                  <option value="2nd floor">2nd floor</option>
-                  <option value="3rd floor">3rd floor</option>
-                </select>
-              </div>
-
-              <div>
                 <label className="font-semibold text-slate-700">Bed capacity (max 4)</label>
                 <select
                   value={addCapacity}
@@ -1077,19 +1004,6 @@ export default function RoomBedManagement() {
                   }}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FFF8EB]/70 p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
                 />
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-700">Floor</label>
-                <select
-                  value={editFloor}
-                  onChange={(e) => setEditFloor(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FFF8EB]/70 p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:bg-white focus:outline-none"
-                >
-                  <option value="1st floor">1st floor</option>
-                  <option value="2nd floor">2nd floor</option>
-                  <option value="3rd floor">3rd floor</option>
-                </select>
               </div>
 
               <div>
@@ -1273,8 +1187,8 @@ export default function RoomBedManagement() {
               <div className="rounded-xl bg-[#FFF8EB] p-3">
                 <p className="font-semibold text-slate-500">Location</p>
                 <p className="mt-1 font-bold text-slate-900">
-                  {getDormName(effectiveSelectedRoom.building_id)} &bull;{' '}
-                  {effectiveSelectedRoom.floor}
+                  {getDormName(effectiveSelectedRoom.building_id)} &bull; Room{' '}
+                  {effectiveSelectedRoom.room_number}
                 </p>
               </div>
 
