@@ -54,7 +54,6 @@ export default function DormerRoom() {
       roomNumber: room.room_number,
       bedNumber: bed?.bed_number || 'Bed 01',
       capacity: room.capacity || 4,
-      floor: room.floor || '1st floor',
       residentSince: formatDate(active.start_date),
     };
   }, [dormer, roomAssignments, beds, rooms]);
@@ -112,7 +111,7 @@ export default function DormerRoom() {
                 Room number
               </span>
               <p className="mt-1 font-bold text-[#152852]">
-                {assignmentDetails ? `${assignmentDetails.roomNumber} (${assignmentDetails.floor})` : '—'}
+                {assignmentDetails ? assignmentDetails.roomNumber : '—'}
               </p>
             </div>
 

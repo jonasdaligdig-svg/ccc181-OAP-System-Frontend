@@ -19,7 +19,6 @@ import { useOap } from '../../context/useOap';
 import type { Room, Bed as BedType, Dormer } from '../../types/oap';
 
 const DORMITORY_OPTIONS = ['All dormitories', 'Dorm A', 'Dorm B', 'Dorm C'];
-const FLOOR_OPTIONS = ['All floors', '1st floor', '2nd floor', '3rd floor'];
 const OCCUPANCY_STATE_OPTIONS = ['All occupancy states', 'Full', 'Partially occupied', 'Vacant'];
 
 function getDormName(buildingId: number): string {
@@ -64,16 +63,13 @@ export default function OccupancyMonitoring() {
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDorm, setSelectedDorm] = useState('All dormitories');
-  const [selectedFloor, setSelectedFloor] = useState('All floors');
   const [selectedState, setSelectedState] = useState('All occupancy states');
 
   // Dropdown open states
   const [dormDropdownOpen, setDormDropdownOpen] = useState(false);
-  const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
 
   const dormRef = useRef<HTMLDivElement>(null);
-  const floorRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<HTMLDivElement>(null);
 
   // Modals state
@@ -87,9 +83,6 @@ export default function OccupancyMonitoring() {
     function handleClickOutside(e: MouseEvent) {
       if (dormRef.current && !dormRef.current.contains(e.target as Node)) {
         setDormDropdownOpen(false);
-      }
-      if (floorRef.current && !floorRef.current.contains(e.target as Node)) {
-        setFloorDropdownOpen(false);
       }
       if (stateRef.current && !stateRef.current.contains(e.target as Node)) {
         setStateDropdownOpen(false);
@@ -184,11 +177,6 @@ export default function OccupancyMonitoring() {
         return false;
       }
 
-      // Floor filter
-      if (selectedFloor !== 'All floors' && r.room.floor.toLowerCase() !== selectedFloor.toLowerCase()) {
-        return false;
-      }
-
       // Occupancy state filter
       if (selectedState !== 'All occupancy states' && r.occupancyState !== selectedState) {
         return false;
@@ -196,7 +184,7 @@ export default function OccupancyMonitoring() {
 
       return true;
     });
-  }, [allRoomsWithStats, searchQuery, selectedDorm, selectedFloor, selectedState]);
+  }, [allRoomsWithStats, searchQuery, selectedDorm, selectedState]);
 
   // Overall & Filtered KPI calculations
   const totalBeds = useMemo(() => {
@@ -312,7 +300,6 @@ export default function OccupancyMonitoring() {
   const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedDorm('All dormitories');
-    setSelectedFloor('All floors');
     setSelectedState('All occupancy states');
   };
 
@@ -321,7 +308,6 @@ export default function OccupancyMonitoring() {
     const headers = [
       'Dormitory',
       'Room Number',
-      'Floor',
       'Capacity',
       'Occupied Beds',
       'Available Beds',
@@ -333,7 +319,6 @@ export default function OccupancyMonitoring() {
     const rows = filteredRooms.map((r) => [
       `"${r.dormName}"`,
       `"${r.room.room_number}"`,
-      `"${r.room.floor}"`,
       r.capacity,
       r.occupiedCount,
       r.availableCount,
@@ -485,7 +470,6 @@ export default function OccupancyMonitoring() {
             type="button"
             onClick={() => {
               setDormDropdownOpen((v) => !v);
-              setFloorDropdownOpen(false);
               setStateDropdownOpen(false);
             }}
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
@@ -521,48 +505,6 @@ export default function OccupancyMonitoring() {
           )}
         </div>
 
-        {/* Floor Dropdown */}
-        <div ref={floorRef} className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setFloorDropdownOpen((v) => !v);
-              setDormDropdownOpen(false);
-              setStateDropdownOpen(false);
-            }}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
-          >
-            <span className="text-slate-400">Floor:</span>
-            <span className="font-semibold text-slate-900">{selectedFloor}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-          </button>
-          {floorDropdownOpen && (
-            <div className="absolute left-0 top-11 z-30 w-40 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
-              <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Filter by Floor
-              </div>
-              {FLOOR_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => {
-                    setSelectedFloor(opt);
-                    setFloorDropdownOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs ${
-                    selectedFloor === opt
-                      ? 'bg-[#FFF8EB] font-semibold text-[#152852]'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span>{opt}</span>
-                  {selectedFloor === opt && <Check className="h-3.5 w-3.5 text-[#152852]" />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Occupancy State Dropdown */}
         <div ref={stateRef} className="relative">
           <button
@@ -570,7 +512,6 @@ export default function OccupancyMonitoring() {
             onClick={() => {
               setStateDropdownOpen((v) => !v);
               setDormDropdownOpen(false);
-              setFloorDropdownOpen(false);
             }}
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 cursor-pointer"
           >
@@ -796,7 +737,7 @@ export default function OccupancyMonitoring() {
                     No rooms match the selected filters
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Try adjusting your search query, dormitory, floor, or occupancy state.
+                    Try adjusting your search query, dormitory, or occupancy state.
                   </p>
                   <button
                     type="button"

@@ -75,7 +75,7 @@ export default function DormerAssistance() {
               <span>Dormitory office</span>
             </div>
             <p className="mt-1.5 font-bold text-[#152852]">
-              MSUN Girls Dormitory • Ground floor
+              MSUN Girls Dormitory • Main Office
             </p>
           </div>
 
