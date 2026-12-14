@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -164,6 +164,7 @@ export default function DormerRenewal() {
   const [confirmed, setConfirmed] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+  const [showConfirmFirstModal, setShowConfirmFirstModal] = useState(false);
   const [submittedRenewalModalTerm, setSubmittedRenewalModalTerm] = useState<string | null>(null);
 
   // FR-15 inline profile review & update state
@@ -176,6 +177,19 @@ export default function DormerRenewal() {
   const [ecPhoneInput, setEcPhoneInput] = useState('');
   const [infoError, setInfoError] = useState<string | null>(null);
   const [infoSavedNotice, setInfoSavedNotice] = useState(false);
+
+  // Close open modals with Escape
+  useEffect(() => {
+    if (!showConfirmFirstModal && !submittedRenewalModalTerm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowConfirmFirstModal(false);
+        setSubmittedRenewalModalTerm(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showConfirmFirstModal, submittedRenewalModalTerm]);
 
   const fullName = dormer
     ? `${dormer.first_name} ${dormer.middle_name ? `${dormer.middle_name} ` : ''}${
@@ -295,7 +309,7 @@ export default function DormerRenewal() {
       return;
     }
     if (!confirmed) {
-      setFormError('Please confirm your details and request continued residency.');
+      setShowConfirmFirstModal(true);
       return;
     }
 
@@ -985,6 +999,29 @@ export default function DormerRenewal() {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Confirm Your Details First Modal */}
+      {showConfirmFirstModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-[#152852]">Confirm your details first</h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Select the confirmation checkbox before{' '}
+              {existingStatus === 'pending' ? 'updating' : 'submitting'} your renewal request.
+            </p>
+
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => setShowConfirmFirstModal(false)}
+                className="rounded-xl bg-[#152852] px-5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1e3a75] cursor-pointer"
+              >
+                Back to renewal
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
