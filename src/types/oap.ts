@@ -35,6 +35,8 @@ export interface CreateUserAccountResult {
 
 export interface UpdateUserAccountPayload {
   full_name?: string;
+  username?: string;
+  email?: string;
   role?: UserRole;
   assigned_dormitory?: string;
 }

@@ -19,14 +19,14 @@ import { useOap } from '../../context/useOap';
 import type { User, UserAccountStatus, UserRole } from '../../types/oap';
 
 const ROLE_FILTER_OPTIONS = [
-  'All / Reset',
+  'All',
   'Administrator',
   'Houseparent',
   'Student',
 ] as const;
 
 const STATUS_FILTER_OPTIONS = [
-  'All / Reset',
+  'All',
   'Active',
   'Pending invitation',
   'Deactivated',
@@ -34,6 +34,7 @@ const STATUS_FILTER_OPTIONS = [
 
 const DORM_ASSIGNMENT_OPTIONS = ['All dorms', 'Dorm A', 'Dorm B', 'Dorm C'] as const;
 const ITEMS_PER_PAGE = 6;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type RoleFilterOption = (typeof ROLE_FILTER_OPTIONS)[number];
 type StatusFilterOption = (typeof STATUS_FILTER_OPTIONS)[number];
@@ -110,8 +111,8 @@ export default function UserManagement() {
 
   // Filter & pagination state
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<RoleFilterOption>('All / Reset');
-  const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('All / Reset');
+  const [roleFilter, setRoleFilter] = useState<RoleFilterOption>('All');
+  const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('All');
   const [currentPage, setCurrentPage] = useState(1);
 
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
@@ -135,6 +136,8 @@ export default function UserManagement() {
     'edit' | 'deactivate_confirm' | 'reset_done' | 'saved_done' | 'deactivated_done'
   >('edit');
   const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editEmailError, setEditEmailError] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<UserRole>('personnel');
   const [editDormitory, setEditDormitory] = useState<string>('All dorms');
   const [manageError, setManageError] = useState<string | null>(null);
@@ -228,8 +231,8 @@ export default function UserManagement() {
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return enrichedUsers.filter((item) => {
-      if (roleFilter !== 'All / Reset' && item.roleLabel !== roleFilter) return false;
-      if (statusFilter !== 'All / Reset' && item.statusLabel !== statusFilter) return false;
+      if (roleFilter !== 'All' && item.roleLabel !== roleFilter) return false;
+      if (statusFilter !== 'All' && item.statusLabel !== statusFilter) return false;
       if (q) {
         const matchesName = item.fullName.toLowerCase().includes(q);
         const matchesEmail = item.user.username.toLowerCase().includes(q);
@@ -247,13 +250,13 @@ export default function UserManagement() {
   const paginatedUsers = filteredUsers.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
   const hasActiveFilters =
-    roleFilter !== 'All / Reset' ||
-    statusFilter !== 'All / Reset' ||
+    roleFilter !== 'All' ||
+    statusFilter !== 'All' ||
     searchQuery.trim() !== '';
 
   const handleResetFilters = () => {
-    setRoleFilter('All / Reset');
-    setStatusFilter('All / Reset');
+    setRoleFilter('All');
+    setStatusFilter('All');
     setSearchQuery('');
     setCurrentPage(1);
   };
@@ -308,6 +311,8 @@ export default function UserManagement() {
   const handleOpenManageModal = (item: EnrichedUser) => {
     setManageUserId(item.user.user_id);
     setEditName(item.fullName);
+    setEditEmail(item.user.username);
+    setEditEmailError(null);
     setEditRole(item.user.role);
     setEditDormitory(item.dormitory);
     setManageError(null);
@@ -327,13 +332,30 @@ export default function UserManagement() {
   const handleSaveUserChanges = () => {
     if (!managedItem) return;
     setManageError(null);
+    setEditEmailError(null);
+
+    const trimmedEmail = editEmail.trim().toLowerCase();
+    if (!trimmedEmail) {
+      setEditEmailError('Email address is required.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setEditEmailError('Please enter a valid email address.');
+      return;
+    }
+
     const res = updateUserAccount(managedItem.user.user_id, {
       full_name: editName,
+      email: trimmedEmail,
       role: editRole,
       assigned_dormitory: editRole === 'administrator' ? 'All dorms' : editDormitory,
     });
     if (!res.ok) {
-      setManageError(res.error || 'Could not save user changes.');
+      if (res.error && res.error.toLowerCase().includes('email')) {
+        setEditEmailError(res.error);
+      } else {
+        setManageError(res.error || 'Could not save user changes.');
+      }
       return;
     }
     setManageStep('saved_done');
@@ -538,7 +560,7 @@ export default function UserManagement() {
                 >
                   <span className="text-slate-400">Role:</span>
                   <span className="font-semibold text-slate-900">
-                    {roleFilter === 'All / Reset' ? 'All roles' : roleFilter}
+                    {roleFilter === 'All' ? 'All roles' : roleFilter}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </button>
@@ -579,7 +601,7 @@ export default function UserManagement() {
                 >
                   <span className="text-slate-400">Status:</span>
                   <span className="font-semibold text-slate-900">
-                    {statusFilter === 'All / Reset' ? 'All' : statusFilter}
+                    {statusFilter === 'All' ? 'All' : statusFilter}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </button>
@@ -861,13 +883,16 @@ export default function UserManagement() {
 
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-800">
-                      University email <span className="text-rose-500">*</span>
+                      Email address (personal or university) <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="email"
                       value={addEmail}
-                      onChange={(e) => setAddEmail(e.target.value)}
-                      placeholder="name@msunaawan.edu.ph"
+                      onChange={(e) => {
+                        setAddEmail(e.target.value);
+                        if (addError) setAddError(null);
+                      }}
+                      placeholder="Enter your email"
                       className="w-full rounded-xl border border-slate-200 bg-[#F4F7FC] p-2.5 text-xs text-slate-800 focus:border-[#152852] focus:outline-none"
                     />
                   </div>
@@ -993,7 +1018,7 @@ export default function UserManagement() {
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {manageStep === 'edit'
-                    ? 'Update role, assigned dormitory, or manage account access.'
+                    ? 'Update name, email address, role, assigned dormitory, or manage account access.'
                     : manageStep === 'deactivate_confirm'
                     ? 'Disable platform access for this user account.'
                     : 'The user account record has been updated.'}
@@ -1028,13 +1053,35 @@ export default function UserManagement() {
                     />
                   </div>
 
-                  <div className="rounded-xl bg-[#F4F7FC] p-3.5">
-                    <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                      Email
-                    </span>
-                    <p className="mt-1 text-xs font-bold text-slate-800">
-                      {managedItem.user.username}
-                    </p>
+                  <div>
+                    <label
+                      htmlFor="manage-user-email"
+                      className="mb-1 block text-xs font-bold text-slate-800"
+                    >
+                      Email address (personal or university){' '}
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="manage-user-email"
+                      type="email"
+                      value={editEmail}
+                      onChange={(e) => {
+                        setEditEmail(e.target.value);
+                        if (editEmailError) setEditEmailError(null);
+                        if (manageError) setManageError(null);
+                      }}
+                      placeholder="Enter your email"
+                      className={`w-full rounded-xl border bg-[#F4F7FC] p-2.5 text-xs text-slate-800 focus:outline-none ${
+                        editEmailError
+                          ? 'border-rose-400 focus:border-rose-500'
+                          : 'border-slate-200 focus:border-[#152852]'
+                      }`}
+                    />
+                    {editEmailError && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-600">
+                        {editEmailError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1226,7 +1273,7 @@ export default function UserManagement() {
                     </h4>
                     <p className="mt-1 text-xs text-slate-500">
                       {manageStep === 'saved_done'
-                        ? 'Changes to the user account have been saved.'
+                        ? `Changes to ${managedItem.fullName} (${managedItem.user.username}) have been saved.`
                         : 'Platform access has been disabled for this account.'}
                     </p>
                   </div>

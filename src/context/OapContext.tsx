@@ -62,7 +62,7 @@ import {
 } from '../data/mockData';
 import { OapContext } from './oapContextDef';
 
-const STORAGE_KEY = 'msun_oap_state_v25';
+const STORAGE_KEY = 'msun_oap_state_v26';
 const ABSENCE_ALERT_THRESHOLD = 3; // Configured consecutive-night absence threshold (FR-18)
 
 const DEFAULT_RENEWAL_PERIOD: RenewalPeriodConfig = {
@@ -206,6 +206,8 @@ function loadInitialState(): OapState {
   };
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function OapProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<OapState>(loadInitialState);
 
@@ -252,7 +254,11 @@ export function OapProvider({ children }: { children: ReactNode }) {
     const stateUser = findUserByEmail(email);
     const seedFallback =
       !stateUser && cleanEmail
-        ? INITIAL_USERS.find((u) => u.username.toLowerCase() === cleanEmail)
+        ? INITIAL_USERS.find(
+            (u) =>
+              u.username.toLowerCase() === cleanEmail &&
+              !state.users.some((su) => su.user_id === u.user_id)
+          )
         : undefined;
     const user = stateUser || seedFallback;
     const isStaffRole =
@@ -2265,8 +2271,8 @@ export function OapProvider({ children }: { children: ReactNode }) {
     if (!cleanName) {
       return { success: false, error: 'Full name is required.' };
     }
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      return { success: false, error: 'Please enter a valid university email address.' };
+    if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
+      return { success: false, error: 'Please enter a valid email address.' };
     }
     if (state.users.some((u) => u.username.toLowerCase() === cleanEmail)) {
       return { success: false, error: 'An account with this email address already exists.' };
@@ -2310,6 +2316,25 @@ export function OapProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'Full name cannot be empty.' };
     }
 
+    const rawEmailInput = payload.email !== undefined ? payload.email : payload.username;
+    let nextUsername = existing.username;
+    if (rawEmailInput !== undefined) {
+      const cleanEmail = rawEmailInput.trim().toLowerCase();
+      if (!cleanEmail) {
+        return { ok: false, error: 'Email address cannot be empty.' };
+      }
+      if (!EMAIL_REGEX.test(cleanEmail)) {
+        return { ok: false, error: 'Please enter a valid email address.' };
+      }
+      const duplicate = state.users.some(
+        (u) => u.user_id !== userId && u.username.toLowerCase() === cleanEmail
+      );
+      if (duplicate) {
+        return { ok: false, error: 'An account with this email address already exists.' };
+      }
+      nextUsername = cleanEmail;
+    }
+
     const nextRole: UserRole = payload.role ?? existing.role;
     const nextDorm =
       nextRole === 'administrator'
@@ -2319,13 +2344,26 @@ export function OapProvider({ children }: { children: ReactNode }) {
     const updatedUser: User = {
       ...existing,
       full_name: cleanName,
+      username: nextUsername,
       role: nextRole,
       assigned_dormitory: nextDorm,
     };
 
+    const oldEmailLower = existing.username.toLowerCase();
+    const emailChanged = nextUsername.toLowerCase() !== oldEmailLower;
+    const isStudentAccount = existing.role === 'dormer' || nextRole === 'dormer';
+
     setState((prev) => ({
       ...prev,
       users: prev.users.map((u) => (u.user_id === userId ? updatedUser : u)),
+      dormers:
+        emailChanged && isStudentAccount
+          ? prev.dormers.map((d) =>
+              d.user_id === userId || d.email.toLowerCase() === oldEmailLower
+                ? { ...d, email: nextUsername, user_id: d.user_id ?? userId }
+                : d
+            )
+          : prev.dormers,
       currentUser: prev.currentUser?.user_id === userId ? updatedUser : prev.currentUser,
     }));
 

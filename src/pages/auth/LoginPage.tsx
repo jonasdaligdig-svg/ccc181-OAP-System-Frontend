@@ -91,11 +91,7 @@ export default function LoginPage() {
     setAuthError('');
 
     if (!identifier.trim()) {
-      setAuthError(
-        portal === 'dormer'
-          ? 'Please enter your student email.'
-          : 'Please enter your staff email.'
-      );
+      setAuthError('Please enter your email address.');
       return;
     }
     if (!password) {
@@ -153,7 +149,7 @@ export default function LoginPage() {
     setActError('');
 
     if (!actIdentifier.trim()) {
-      setActError(portal === 'dormer' ? 'Student email is required.' : 'Staff email is required.');
+      setActError('Email address is required.');
       return;
     }
     if (!actTempPassword) {
@@ -371,7 +367,7 @@ export default function LoginPage() {
                       htmlFor="login-identifier"
                       className="block text-xs font-semibold text-[#152852]"
                     >
-                      {portal === 'dormer' ? 'Student email *' : 'Staff email *'}
+                      Email address *
                     </label>
                     <input
                       id="login-identifier"
@@ -381,11 +377,7 @@ export default function LoginPage() {
                         setIdentifier(e.target.value);
                         if (authError) setAuthError('');
                       }}
-                      placeholder={
-                        portal === 'dormer'
-                          ? 'Enter your student email'
-                          : 'Enter your staff email'
-                      }
+                      placeholder="Enter your email"
                       className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
                     />
                   </div>
@@ -526,7 +518,7 @@ export default function LoginPage() {
                             Use your resident account
                           </p>
                           <p className="mt-0.5 text-xs text-slate-500">
-                            Sign in with your registered student email.
+                            Sign in with your registered personal or university email address.
                           </p>
                         </div>
                       </div>
@@ -567,7 +559,7 @@ export default function LoginPage() {
                             Use your staff account
                           </p>
                           <p className="mt-0.5 text-xs text-slate-500">
-                            Log in with your official MSUN Dormitory Personnel email address.
+                            Log in with your registered dormitory personnel email address.
                           </p>
                         </div>
                       </div>
@@ -653,7 +645,7 @@ export default function LoginPage() {
                   htmlFor="activate-identifier"
                   className="block text-xs font-semibold text-[#152852]"
                 >
-                  {portal === 'dormer' ? 'Student email *' : 'Staff email *'}
+                  Email address *
                 </label>
                 <input
                   id="activate-identifier"
@@ -663,9 +655,7 @@ export default function LoginPage() {
                     setActIdentifier(e.target.value);
                     if (actError) setActError('');
                   }}
-                  placeholder={
-                    portal === 'dormer' ? 'Enter your student email' : 'Enter your staff email'
-                  }
+                  placeholder="Enter your email"
                   className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
                 />
               </div>
@@ -817,7 +807,7 @@ export default function LoginPage() {
                       setForgotIdentifier(e.target.value);
                       if (forgotError) setForgotError('');
                     }}
-                    placeholder="Enter your email address"
+                    placeholder="Enter your email"
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#152852] focus:outline-none focus:ring-2 focus:ring-[#152852]/15"
                   />
                 </div>
