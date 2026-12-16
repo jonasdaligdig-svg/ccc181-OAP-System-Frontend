@@ -80,8 +80,8 @@ export const INITIAL_USERS: User[] = [
   },
   {
     user_id: 9,
-    full_name: 'Carlo D. Reyes',
-    username: 'carlo.reyes@msunaawan.edu.ph',
+    full_name: 'Carla D. Reyes',
+    username: 'carla.reyes@msunaawan.edu.ph',
     password_hash: 'demo-staff-123',
     role: 'personnel',
     assigned_dormitory: 'Dorm B',

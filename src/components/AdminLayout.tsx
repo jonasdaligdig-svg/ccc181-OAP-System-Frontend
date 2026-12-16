@@ -570,7 +570,7 @@ export default function AdminLayout() {
 
                 <div className="rounded-xl border border-[#EFE6D2]/80 bg-[#FEF9EE] p-3">
                   <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    University Email
+                    Email Address
                   </span>
                   <p className="mt-1 truncate text-xs font-semibold text-slate-800">
                     {staffEmail}

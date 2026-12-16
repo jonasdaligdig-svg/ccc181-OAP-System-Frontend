@@ -520,7 +520,7 @@ export default function PublicApply() {
                       setEmail(e.target.value);
                       if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
                     }}
-                    placeholder="e.g., name@msunaawan.edu.ph"
+                    placeholder="Enter your email"
                     className={`${inputBaseClass} ${getFieldBorder(errors.email)}`}
                   />
                   {errors.email && (
