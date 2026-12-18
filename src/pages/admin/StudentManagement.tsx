@@ -7,7 +7,6 @@ import {
   Clock,
   FileText,
   Mail,
-  Pencil,
   Phone,
   Plus,
   Search,
@@ -113,7 +112,6 @@ export default function StudentManagement() {
     passSlips,
     attendanceRecords,
     addDormer,
-    updateDormer,
   } = useOap();
 
   // Toolbar & filter state
@@ -132,7 +130,6 @@ export default function StudentManagement() {
   // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [viewingDormer, setViewingDormer] = useState<Dormer | null>(null);
-  const [editingDormer, setEditingDormer] = useState<Dormer | null>(null);
 
   // Add Student form state
   const [addForm, setAddForm] = useState({
@@ -146,24 +143,6 @@ export default function StudentManagement() {
     emergency_contact_number: '',
   });
   const [addFormError, setAddFormError] = useState('');
-
-  // Edit Student form state
-  const [editForm, setEditForm] = useState({
-    student_number: '',
-    first_name: '',
-    middle_name: '',
-    last_name: '',
-    email: '',
-    contact_number: '',
-    course: '',
-    year_level: '',
-    address: '',
-    emergency_contact_name: '',
-    emergency_contact_relationship: '',
-    emergency_contact_number: '',
-    status: 'Active Resident',
-  });
-  const [editFormError, setEditFormError] = useState('');
 
   // Refs for closing popovers on outside click
   const searchRef = useRef<HTMLDivElement>(null);
@@ -286,27 +265,6 @@ export default function StudentManagement() {
   const startIndex = (currentPageClamped - 1) * ITEMS_PER_PAGE;
   const paginatedDormers = filteredDormers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  // Open Edit Modal with prefilled values
-  const handleOpenEdit = (student: typeof dormersWithMeta[0]) => {
-    setEditForm({
-      student_number: student.student_number,
-      first_name: student.first_name,
-      middle_name: student.middle_name || '',
-      last_name: student.last_name,
-      email: student.email,
-      contact_number: student.contact_number,
-      course: student.course,
-      year_level: student.year_level,
-      address: student.address || '',
-      emergency_contact_name: student.emergency_contact_name || '',
-      emergency_contact_relationship: student.emergency_contact_relationship || '',
-      emergency_contact_number: student.emergency_contact_number || '',
-      status: student.computedStatus,
-    });
-    setEditFormError('');
-    setEditingDormer(student);
-  };
-
   // Handle Add Student submit
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -362,51 +320,6 @@ export default function StudentManagement() {
       emergency_contact_number: '',
     });
     setIsAddModalOpen(false);
-  };
-
-  // Handle Edit Student submit
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingDormer) return;
-    setEditFormError('');
-
-    if (
-      !editForm.student_number.trim() ||
-      !editForm.first_name.trim() ||
-      !editForm.last_name.trim() ||
-      !editForm.email.trim() ||
-      !editForm.contact_number.trim() ||
-      !editForm.course ||
-      !editForm.year_level ||
-      !editForm.emergency_contact_name.trim() ||
-      !editForm.emergency_contact_number.trim()
-    ) {
-      setEditFormError('Please fill in all required fields.');
-      return;
-    }
-
-    const result = updateDormer(editingDormer.dormer_id, {
-      student_number: editForm.student_number.trim(),
-      first_name: editForm.first_name.trim(),
-      middle_name: editForm.middle_name.trim(),
-      last_name: editForm.last_name.trim(),
-      email: editForm.email.trim(),
-      contact_number: editForm.contact_number.trim(),
-      course: editForm.course,
-      year_level: editForm.year_level,
-      address: editForm.address.trim(),
-      emergency_contact_name: editForm.emergency_contact_name.trim(),
-      emergency_contact_relationship: editForm.emergency_contact_relationship.trim() || 'Parent/Guardian',
-      emergency_contact_number: editForm.emergency_contact_number.trim(),
-      status: editForm.status,
-    });
-
-    if (!result.ok) {
-      setEditFormError(result.error || 'Failed to update student.');
-      return;
-    }
-
-    setEditingDormer(null);
   };
 
   // Clear all filters
@@ -736,23 +649,13 @@ export default function StudentManagement() {
 
                         {/* Action Links */}
                         <td className="whitespace-nowrap px-3.5 py-3 text-right">
-                          <div className="inline-flex flex-col items-end gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setViewingDormer(student)}
-                              className="text-xs font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline"
-                            >
-                              View Profile
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(student)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline"
-                            >
-                              <Pencil className="h-3 w-3" />
-                              <span>Edit</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setViewingDormer(student)}
+                            className="text-xs font-semibold text-[#152852] hover:text-[#1e3a75] hover:underline cursor-pointer"
+                          >
+                            View Profile
+                          </button>
                         </td>
                       </tr>
                     );
@@ -1391,204 +1294,6 @@ export default function StudentManagement() {
                 Close
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- EDIT STUDENT MODAL --- */}
-      {editingDormer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            {/* Top Close Button */}
-            <button
-              type="button"
-              onClick={() => setEditingDormer(null)}
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {/* Header */}
-            <div>
-              <h3 className="text-xl font-bold text-[#152852]">Edit Student</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Update student profile, emergency contact, or status.
-              </p>
-            </div>
-
-            {editFormError && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-                <span>{editFormError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleEditSubmit} className="mt-5 space-y-4">
-              {/* Profile Details */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Student ID *</label>
-                  <input
-                    type="text"
-                    value={editForm.student_number}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, student_number: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">First Name *</label>
-                  <input
-                    type="text"
-                    value={editForm.first_name}
-                    onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Middle Name</label>
-                  <input
-                    type="text"
-                    value={editForm.middle_name}
-                    onChange={(e) => setEditForm({ ...editForm, middle_name: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Last Name *</label>
-                  <input
-                    type="text"
-                    value={editForm.last_name}
-                    onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Email Address *</label>
-                  <input
-                    type="email"
-                    value={editForm.email}
-                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Mobile Number *</label>
-                  <input
-                    type="text"
-                    value={editForm.contact_number}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, contact_number: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Course *</label>
-                  <select
-                    value={editForm.course}
-                    onChange={(e) => setEditForm({ ...editForm, course: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  >
-                    {MSU_COURSES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Year Level *</label>
-                  <select
-                    value={editForm.year_level}
-                    onChange={(e) => setEditForm({ ...editForm, year_level: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  >
-                    {YEAR_LEVELS.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="text-[11px] font-semibold text-slate-600">Home Address</label>
-                  <input
-                    type="text"
-                    value={editForm.address}
-                    onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">
-                    Emergency Contact Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.emergency_contact_name}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, emergency_contact_name: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600">
-                    Emergency Contact Number *
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.emergency_contact_number}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, emergency_contact_number: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="text-[11px] font-semibold text-slate-600">Status</label>
-                  <select
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#152852] focus:outline-none focus:ring-1 focus:ring-[#152852]"
-                  >
-                    <option value="Active Resident">Active Resident</option>
-                    <option value="On Leave">On Leave</option>
-                    <option value="Pending Assignment">Pending Assignment</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setEditingDormer(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#152852] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1e3a75]"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
